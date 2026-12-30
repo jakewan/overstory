@@ -307,7 +307,7 @@ func selectWithReserve(preSorted []RecommendationCandidate, limit int) []Recomme
 	for _, g := range gates {
 		reserved[g.Number] = true
 	}
-	out := make([]RecommendationCandidate, 0, limit)
+	out := make([]RecommendationCandidate, 0, min(limit, len(preSorted)))
 	out = append(out, gates...)
 	for _, c := range preSorted {
 		if len(out) >= limit {

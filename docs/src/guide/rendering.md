@@ -67,7 +67,7 @@ The example above fits comfortably under any limit — the repository has four o
 Truncation is surfaced explicitly, never silently, so the caller can tell incomplete data from complete. Each flag appears on the blocks where its kind of truncation can occur:
 
 - `fetchTruncated` — the scan window didn't cover every open issue, so counts themselves are a floor. The open-issue fetch paginates the full open set, so this normally fires only when a repository exceeds the `staleness.fetchLimit` safety backstop.
-- `listTruncated` — more matches exist than were listed under the call's `limit`.
+- `listTruncated` — more matches exist than were listed, whether the call's `limit` or the size bound cut them.
 - `membershipTruncated` — on a milestone, its listed members are a floor relative to its open count.
 - `labelTruncatedCount` — on the `hygiene` block, how many fetched issues had their own label list capped. Orthogonal to `fetchTruncated`: that one bounds which issues were seen, this one bounds how much of each was seen.
 
