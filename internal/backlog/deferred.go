@@ -166,12 +166,26 @@ type DeferredIssue struct {
 	LastHumanActivityAt time.Time      `json:"lastHumanActivityAt"`
 }
 
+// DeferredOrder is the order deferred issues are listed in. It decides more than
+// presentation: a list limit or a response size bound cuts from the end, so the order
+// chooses which parked issues survive the cut.
+type DeferredOrder string
+
+const (
+	// DeferredMostInactive lists the longest-inactive issues first, for grooming.
+	DeferredMostInactive DeferredOrder = "mostInactive"
+	// DeferredRecentlyActive lists the most recently active issues first, for a caller
+	// picking recent work back up.
+	DeferredRecentlyActive DeferredOrder = "recentlyActive"
+)
+
 // ReduceDeferred reduces the fetched open issues to deferred facts as of now: the
 // issues carrying at least one configured deferred label, matched case-
 // insensitively. totalOpen is the repository's exact open count, so
 // OpenIssueCount stays accurate even when fewer issues were fetched; the listed
-// issues are capped at listLimit, most-inactive first (ties broken by issue
-// number). With no configured labels the result is a no-op — Configured false,
+// issues are sorted by order and then capped at listLimit, so the cap keeps the end
+// the caller asked for. Any order other than DeferredRecentlyActive sorts most-inactive
+// first. With no configured labels the result is a no-op — Configured false,
 // empty list — since "deferred" has no generic default. now is injected so the
 // reduction is deterministic.
 //
@@ -186,7 +200,7 @@ type DeferredIssue struct {
 // the handler: readiness rests on the per-issue seam states that application
 // reconciles, so this reduction stays correct called directly — the same reason the
 // dependency reduction re-applies it.
-func ReduceDeferred(issues []github.Issue, self string, totalOpen int, labels []string, listLimit int, caps github.Capabilities, now time.Time) DeferredFacts {
+func ReduceDeferred(issues []github.Issue, self string, totalOpen int, labels []string, order DeferredOrder, listLimit int, caps github.Capabilities, now time.Time) DeferredFacts {
 	issues = github.ApplyCapabilities(issues, caps)
 	facts := DeferredFacts{
 		Configured:       len(labels) > 0,
@@ -238,8 +252,16 @@ func ReduceDeferred(issues []github.Issue, self string, totalOpen int, labels []
 
 	facts.DeferredCount = len(deferred) // count is not capped; only the list is
 
-	// Most-inactive first; ties broken by issue number for deterministic output.
+	// Ties are broken by issue number for deterministic output. Recent activity
+	// compares instants rather than whole days, so a cut inside one day still drops
+	// the older issue.
 	sort.Slice(deferred, func(i, j int) bool {
+		if order == DeferredRecentlyActive {
+			if a, b := deferred[i].LastHumanActivityAt, deferred[j].LastHumanActivityAt; !a.Equal(b) {
+				return a.After(b)
+			}
+			return deferred[i].Number < deferred[j].Number
+		}
 		if deferred[i].InactiveDays != deferred[j].InactiveDays {
 			return deferred[i].InactiveDays > deferred[j].InactiveDays
 		}

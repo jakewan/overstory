@@ -58,7 +58,7 @@ No open PRs.
 2. **#41** — the open-source release audit; aged but lower-friction than picking a reductions direction.
 ```
 
-Two things to notice. The factual sections (`Active Milestones`, `Hygiene Signals`, `Open PRs`) are a near-mechanical projection of the blocks — the skill renders `count` and `issues` straight through, and renders `None` / `No open PRs` when a block is empty so the reader can see the check actually ran (the one carve-out is `missingArea`, whose `areaLabelsObserved` companion reports that no configured area label was observed at all — a reading the skill must interpret rather than treat as settled). `What's Next`, by contrast, is *caller judgment*: the `recommendations` block supplies neutral per-issue inputs (`isBug`, `ageDays`, `inactiveDays`, the milestone when present, and the dependency signals) and a neutral pre-sort, but the ranking into "do this first" is the skill's, not the server's. The one thing the block decides is `readiness` — whether anything open gates an issue, a factual question the server answers once so every caller reads the same answer — which is a different question from which candidate to do first. The server reduces; the caller ranks and renders.
+Two things to notice. The factual sections (`Active Milestones`, `Hygiene Signals`, `Open PRs`) are a near-mechanical projection of the blocks — the skill renders `count` and `issues` straight through, and renders `None` / `No open PRs` when a block is empty so the reader can see the check actually ran (the one carve-out is `missingArea`, whose `areaLabelsObserved` companion reports that no configured area label was observed at all — a reading the skill must interpret rather than treat as settled). `What's Next`, by contrast, is *caller judgment*: the `recommendations` block supplies neutral per-issue inputs (`isBug`, `ageDays`, `inactiveDays`, the milestone when present, and the dependency signals) and a neutral pre-sort led by a few reserved blockers of prioritized work, but the ranking into "do this first" is the skill's, not the server's. The one thing the block decides is `readiness` — whether anything open gates an issue, a factual question the server answers once so every caller reads the same answer — which is a different question from which candidate to do first. The server reduces; the caller ranks and renders.
 
 ## Truncation is a floor, not a ceiling
 
@@ -67,7 +67,7 @@ The example above fits comfortably under any limit — the repository has four o
 Truncation is surfaced explicitly, never silently, so the caller can tell incomplete data from complete. Each flag appears on the blocks where its kind of truncation can occur:
 
 - `fetchTruncated` — the scan window didn't cover every open issue, so counts themselves are a floor. The open-issue fetch paginates the full open set, so this normally fires only when a repository exceeds the `staleness.fetchLimit` safety backstop.
-- `listTruncated` — more matches exist than were listed under the call's `limit`.
+- `listTruncated` — more matches exist than were listed, whether the call's `limit` or the size bound cut them.
 - `membershipTruncated` — on a milestone, its listed members are a floor relative to its open count.
 - `labelTruncatedCount` — on the `hygiene` block, how many fetched issues had their own label list capped. Orthogonal to `fetchTruncated`: that one bounds which issues were seen, this one bounds how much of each was seen.
 

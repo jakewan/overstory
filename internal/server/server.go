@@ -209,6 +209,8 @@ type backlogReviewInput struct {
 	Repo   string   `json:"repo"`
 	Limit  int      `json:"limit"`
 	Blocks []string `json:"blocks"`
+	// DeferredOrder is restricted to the published enum before the handler runs.
+	DeferredOrder backlog.DeferredOrder `json:"deferredOrder"`
 }
 
 // backlogBlockNames are the projectable backlog_review blocks, in schema/enum
@@ -230,7 +232,7 @@ func backlogReviewTool() *mcp.Tool {
 	return &mcp.Tool{
 		Name:        "backlog_review",
 		Annotations: readsGitHub(),
-		Description: "Grooming read of a GitHub repository's open-issue backlog as facts for the caller to render. Blocks: staleness (the exact open count, inactivity bands, and the stalest issues, deferred ones excluded as parked); deferred (issues carrying the manifest's deferred labels, each with heuristic bodyRefs/bodyRefsExternal, native blockedBy/blockedByExternal/blocking/sub-issue edges, and a readiness verdict); areaBalance (spread across the manifest's areas); quality (thin body, no labels, or a missing required category); overlap (similar-title groups: candidate duplicates); crossRef (issues referencing one another: candidate consolidation); dependencies (convention-free ready/blocked/provisional counts, gates blocking open downstream work, blocked issues with their blocked-by edges, the authoritative direction the crossRef mention graph can invert, and provisional issues with the states and flag behind each); trajectory (issues created, closed, and net per lookback window); prTrajectory (pull requests opened, closed including merged, and net per window); criticalPath (per declared stream, its open critical-path issues and whether its gate is cleared, provisional under a truncated fetch or labelTruncatedCount). Always returned: repo, generatedAt, and openIssueSet (the open issue numbers bodyRefs resolve against). Absence from openIssueSet is not proof of resolution: the ref may be closed, a pull request, or past a truncated window. Readiness is the same verdict the dependencies block counts: blocked by an open blocked-by edge in any repository or an open sub-issue gate; provisional when no blocker was seen but a truncated edge list or an unread seam leaves it unconfirmed, since an empty edge list is not evidence of readiness. Issue-derived blocks cover the fetched window, fetchTruncated marking a floor, though every openIssueCount stays exact; listTruncated means a list was cut at limit. Blocks with their own fetch carry their own flags and degrade to available:false. sizeBound marks a size-trimmed response.",
+		Description: "Grooming read of a GitHub repository's open-issue backlog as facts for the caller to render. Blocks: staleness (the exact open count, inactivity bands, and the stalest issues, deferred ones excluded as parked); deferred (issues carrying the manifest's deferred labels, each with heuristic bodyRefs/bodyRefsExternal, native blockedBy/blockedByExternal/blocking/sub-issue edges, and a readiness verdict); areaBalance (spread across the manifest's areas); quality (thin body, no labels, or a missing required category); overlap (similar-title groups: candidate duplicates); crossRef (issues referencing one another: candidate consolidation); dependencies (convention-free ready/blocked/provisional counts, gates blocking open downstream work, blocked issues with their blocked-by edges, the authoritative direction the crossRef mention graph can invert, and provisional issues with the states and flag behind each); trajectory (issues created, closed, and net per lookback window); prTrajectory (pull requests opened, closed including merged, and net per window); criticalPath (per declared stream, its open critical-path issues and whether its gate is cleared, provisional under a truncated fetch or labelTruncatedCount). Always returned: repo, generatedAt, and openIssueSet (the open issue numbers bodyRefs resolve against). Absence from openIssueSet is not proof of resolution: the ref may be closed, a pull request, or past a truncated window. Readiness is the same verdict the dependencies block counts: blocked by an open blocked-by edge in any repository or an open sub-issue gate; provisional when no blocker was seen but a truncated edge list or an unread seam leaves it unconfirmed, since an empty edge list is not evidence of readiness. Issue-derived blocks cover the fetched window, fetchTruncated marking a floor, though every openIssueCount stays exact; listTruncated means a list was cut at limit or for size. Blocks with their own fetch carry their own flags and degrade to available:false. sizeBound marks a size-trimmed response.",
 		InputSchema: &jsonschema.Schema{
 			Type: "object",
 			Properties: map[string]*jsonschema.Schema{
@@ -241,6 +243,12 @@ func backlogReviewTool() *mcp.Tool {
 					Type:        "array",
 					Description: "optional allowlist of block names to return; omit it (or pass an empty array) for the full composite. Projecting a subset omits the other blocks from the response and skips the secondary GitHub fetch backing any block not requested (trajectory, prTrajectory), saving rate-limit budget when fanning out across many repos. The meta blocks (repo, generatedAt, openIssueSet) are always returned.",
 					Items:       &jsonschema.Schema{Type: "string", Enum: blockEnum(backlogBlockNames)},
+				},
+				"deferredOrder": {
+					Type:        "string",
+					Description: "order of the deferred block's issues, which also decides which ones a list limit or size trim drops, since both cut from the end: mostInactive (the default) keeps the longest-inactive, for grooming; recentlyActive keeps the most recently active, for resuming recent work. Activity is the newest human comment, or else the issue's creation; label changes and edits do not count",
+					Default:     json.RawMessage(`"` + string(backlog.DeferredMostInactive) + `"`),
+					Enum:        []any{string(backlog.DeferredMostInactive), string(backlog.DeferredRecentlyActive)},
 				},
 			},
 			Required: []string{"owner", "repo"},
@@ -306,7 +314,7 @@ func backlogReviewHandler(resolver *manifest.Resolver, fetcher github.Fetcher, n
 		staleness := backlog.ReduceStaleness(result.Issues, result.TotalOpen, cfg.Staleness.ThresholdDays, in.Limit, deferredNums, n)
 		staleness.FetchLimit = cfg.Staleness.FetchLimit
 		staleness.ThresholdSource = thresholdSource(matched)
-		deferred := backlog.ReduceDeferred(result.Issues, ownerRepo, result.TotalOpen, cfg.Deferred.Labels, in.Limit, result.Capabilities, n)
+		deferred := backlog.ReduceDeferred(result.Issues, ownerRepo, result.TotalOpen, cfg.Deferred.Labels, in.DeferredOrder, in.Limit, result.Capabilities, n)
 		area := backlog.ReduceAreaBalance(result.Issues, result.TotalOpen, cfg.AreaBalance.Labels, mapPrefixes(cfg.AreaBalance.Prefixes))
 		quality := backlog.ReduceQuality(result.Issues, result.TotalOpen, mapQuality(cfg.Quality), in.Limit, n)
 		overlap := backlog.ReduceOverlap(result.Issues, result.TotalOpen, backlog.OverlapParams{TitleThreshold: cfg.Overlap.TitleSimilarityThreshold}, in.Limit)

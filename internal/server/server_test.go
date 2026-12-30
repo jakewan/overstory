@@ -258,7 +258,7 @@ func TestReadinessToolDescriptionsStateRenderTimeRules(t *testing.T) {
 		// a truncated window floors what it derives, but each block's open total is exact
 		"every openIssueCount stays exact",
 		// listTruncated cuts a list, not a count
-		"listTruncated means a list was cut at limit",
+		"listTruncated means a list was cut at limit or for size",
 		// secondary fetches carry their own flags and degrade alone
 		"available:false",
 		"sizeBound",
