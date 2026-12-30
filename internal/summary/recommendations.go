@@ -100,8 +100,8 @@ type RecommendationFacts struct {
 // sit past the list cap, and the open-issue-set block carries only numbers, not each
 // issue's milestone or labels. A ready candidate with a non-empty GatesPrioritized is
 // a do-first gate root of prioritized work — the most actionable next step toward that
-// priority — which is why the reduction reserves such candidates a slot so the list
-// cap cannot drop them. Non-nil even when empty. Two truncation dimensions floor it,
+// priority — which is why the reduction reserves such candidates a slot at the
+// head of the list, where a cut reaches them last. Non-nil even when empty. Two truncation dimensions floor it,
 // not one: BlockingTruncated (the candidate's own blocking edge list was capped) and
 // the block-level fetchTruncated (a blocking target outside the fetched window can't
 // be classified as prioritized, so it is silently excluded even with the edge fully
@@ -158,10 +158,11 @@ const gateReserve = 5
 // manifest's bug labels. The candidates are pre-ordered neutrally — bugs first,
 // then oldest-first, then by number — so the capped list keeps the issues a caller
 // is likeliest to want; this ordering is a stable pre-sort, not a recommendation,
-// and the caller does the real ranking. When the list caps, the reduction first
-// reserves slots for the top ready gates of prioritized work (see selectWithReserve)
-// so the single most actionable next step toward a priority is never dropped. now is
-// injected so the reduction is deterministic.
+// and the caller does the real ranking. The top ready gates of prioritized work lead
+// the list (see selectWithReserve) so the most actionable next steps toward a priority
+// are the last ones cut. That holds whether or not the list caps here, because a
+// caller bounding the response size cuts further from the end. now is injected so the
+// reduction is deterministic.
 //
 // caps says what the fetched repository carries, and it is applied here as well as by
 // the handler: readiness rests on the per-issue seam states that application
@@ -243,11 +244,11 @@ func ReduceRecommendations(issues []github.Issue, self string, totalOpen int, bu
 		}
 		return candidates[i].Number < candidates[j].Number
 	})
-	if listLimit >= 0 && len(candidates) > listLimit {
-		facts.ListTruncated = true
-		candidates = selectWithReserve(candidates, listLimit)
+	facts.ListTruncated = listLimit >= 0 && len(candidates) > listLimit
+	if listLimit < 0 {
+		listLimit = len(candidates)
 	}
-	facts.Candidates = candidates
+	facts.Candidates = selectWithReserve(candidates, listLimit)
 	return facts
 }
 
@@ -266,8 +267,8 @@ func isReadyGate(c RecommendationCandidate) bool {
 	return len(c.GatesPrioritized) > 0 && c.Readiness == reduce.VerdictReady
 }
 
-// selectWithReserve picks the capped candidate list from the pre-sorted candidates
-// when there are more than the limit. It guarantees the top ready gates of
+// selectWithReserve picks the candidate list from the pre-sorted candidates, capped at
+// the limit. It guarantees the top ready gates of
 // prioritized work a slot so the do-first blocker of a priority is never evicted by
 // the neutral pre-sort (which weighs neither leverage nor milestone). The reserve is
 // bounded by gateReserve and by half the limit, so the bugs-first band always keeps

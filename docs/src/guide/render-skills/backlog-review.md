@@ -40,7 +40,7 @@ gh repo view --json owner,name --jq '"owner=\(.owner.login) repo=\(.name)"'
 
 Pass the two resolved values to the tool's `owner` and `repo` parameters.
 
-`limit` caps how many items each block *lists* (stale issues, deferred issues, quality-flagged issues, overlap groups, cross-reference groups) — 100 is the maximum and the right value for deep grooming; the default of 20 would render-truncate a real backlog. Coverage of how many issues are *examined* is governed by the manifest's fetch limits, independent of `limit`, so a high `limit` does not change what the server scanned — only how much it shows.
+`limit` caps how many items each block *lists* (stale issues, deferred issues, quality-flagged issues, overlap groups, cross-reference groups) — 100 is the maximum and the right value for deep grooming; the default of 20 would render-truncate a real backlog. Coverage of how many issues are *examined* is governed by the manifest's fetch limits, independent of `limit`, so a high `limit` does not change what the server scanned — only how much it shows. Leave `deferredOrder` at its default here: grooming wants the longest-inactive deferred issues, and the default is the order that keeps them when a list is cut.
 
 ### If the tool is unavailable
 

@@ -535,3 +535,118 @@ func TestProjectSummaryBoundKeepsMilestoneEntriesTrimsMembers(t *testing.T) {
 		t.Errorf("listed members = %d, want < %d (members trimmed to fit)", listed, milestones*perMilestone)
 	}
 }
+
+// TestBacklogReviewDeferredOrderDecidesWhatTheBoundKeeps pins which parked issues
+// survive a size cut. The bound drops from the end of the list, so the order decides
+// what a caller loses: a grooming read wants the longest-inactive issues, while a
+// caller resuming recent work wants the ones touched last.
+func TestBacklogReviewDeferredOrderDecidesWhatTheBoundKeeps(t *testing.T) {
+	const (
+		maxBytes = 6000
+		total    = 80
+	)
+	root := writeManifestDir(t, fmt.Sprintf(
+		"acme/widgets:\n  deferred:\n    labels: [deferred]\n  response:\n    maxBytes: %d\n", maxBytes))
+	issues := bulkyDeferredIssues(total)
+	for i := range issues {
+		// #1 is the longest inactive and the last issue the most recently active.
+		issues[i].LastActivityAt = daysAgo(total - i)
+	}
+	fetcher := fakeFetcher{result: github.IssueListResult{Issues: issues, TotalOpen: total}}
+
+	tests := []struct {
+		name      string
+		args      map[string]any
+		wantFirst int
+		wantGone  int
+	}{
+		{"omitted keeps the longest inactive", nil, 1, total},
+		{"mostInactive keeps the longest inactive", map[string]any{"deferredOrder": "mostInactive"}, 1, total},
+		{"recentlyActive keeps the most recently active", map[string]any{"deferredOrder": "recentlyActive"}, total, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := New(WithFetcher(fetcher), WithManifestRoot(root), WithClock(func() time.Time { return fixedClock }))
+			args := map[string]any{"owner": "acme", "repo": "widgets", "limit": 100, "blocks": []string{"deferred"}}
+			for k, v := range tt.args {
+				args[k] = v
+			}
+			res := callBacklogReview(t, srv, args)
+			if res.IsError {
+				t.Fatalf("tool error: %s", contentText(res))
+			}
+			facts := decodeFacts(t, res)
+			if facts.SizeBound == nil || !facts.Deferred.ListTruncated {
+				t.Fatalf("response was not bounded (sizeBound=%v); the fixture no longer exercises the cut", facts.SizeBound)
+			}
+			listed := facts.Deferred.DeferredIssues
+			if len(listed) == 0 {
+				t.Fatal("no deferred issues listed")
+			}
+			if listed[0].Number != tt.wantFirst {
+				t.Errorf("first listed = #%d, want #%d", listed[0].Number, tt.wantFirst)
+			}
+			for _, is := range listed {
+				if is.Number == tt.wantGone {
+					t.Errorf("#%d survived the cut; want it dropped before the other end of the list", tt.wantGone)
+				}
+			}
+		})
+	}
+}
+
+// TestBacklogReviewRejectsUnknownDeferredOrder pins that a misspelled order fails the
+// call. Falling back to the default would hand the caller the opposite end of the list
+// with nothing to show for it.
+func TestBacklogReviewRejectsUnknownDeferredOrder(t *testing.T) {
+	srv := New(WithFetcher(fakeFetcher{}), WithManifestRoot(t.TempDir()), WithClock(func() time.Time { return fixedClock }))
+	res := callBacklogReview(t, srv, map[string]any{"owner": "acme", "repo": "widgets", "deferredOrder": "newest"})
+	if !res.IsError {
+		t.Fatal("IsError = false, want an error for an unknown deferredOrder")
+	}
+	if msg := contentText(res); !strings.Contains(msg, "deferredOrder") || !strings.Contains(msg, "recentlyActive") {
+		t.Errorf("error = %q, want it to name the parameter and its valid values", msg)
+	}
+}
+
+// TestProjectSummaryBoundKeepsReadyGateOfPrioritizedWork pins that the size bound
+// honors the reserve the list cap does: a ready blocker of a milestoned issue is
+// exactly the candidate the neutral pre-sort puts last when it is new and not a bug,
+// so a cut from the end would drop it first.
+func TestProjectSummaryBoundKeepsReadyGateOfPrioritizedWork(t *testing.T) {
+	const (
+		maxBytes = 6000
+		filler   = 60
+		target   = filler + 1
+		gate     = filler + 2
+	)
+	root := writeManifestDir(t, fmt.Sprintf("acme/widgets:\n  response:\n    maxBytes: %d\n", maxBytes))
+	issues := bulkyDeferredIssues(filler)
+	for i := range issues {
+		issues[i].CreatedAt = daysAgo(200)
+	}
+	prioritized := issue(target, daysAgo(1))
+	prioritized.CreatedAt = daysAgo(200)
+	prioritized.Milestone = &github.MilestoneRef{Number: 1, Title: "Next"}
+	blocker := issue(gate, daysAgo(1))
+	blocker.CreatedAt = daysAgo(1)
+	blocker.Blocking = []github.DependencyRef{{Number: target, Open: true}}
+	issues = append(issues, prioritized, blocker)
+
+	fetcher := fakeFetcher{result: github.IssueListResult{Issues: issues, TotalOpen: len(issues)}}
+	srv := New(WithFetcher(fetcher), WithManifestRoot(root), WithClock(func() time.Time { return fixedClock }))
+
+	// The limit exceeds the pool, so only the size bound shortens the list.
+	facts := decodeSummary(t, callProjectSummary(t, srv, map[string]any{
+		"owner": "acme", "repo": "widgets", "limit": 100, "blocks": []string{"recommendations"},
+	}))
+	if facts.SizeBound == nil || !facts.Recommendations.ListTruncated {
+		t.Fatalf("response was not bounded (sizeBound=%v); the fixture no longer exercises the cut", facts.SizeBound)
+	}
+	for _, c := range facts.Recommendations.Candidates {
+		if c.Number == gate {
+			return
+		}
+	}
+	t.Errorf("ready gate #%d of milestoned #%d was cut; %d candidates kept", gate, target, len(facts.Recommendations.Candidates))
+}

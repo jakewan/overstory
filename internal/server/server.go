@@ -209,6 +209,8 @@ type backlogReviewInput struct {
 	Repo   string   `json:"repo"`
 	Limit  int      `json:"limit"`
 	Blocks []string `json:"blocks"`
+	// DeferredOrder is restricted to the published enum before the handler runs.
+	DeferredOrder backlog.DeferredOrder `json:"deferredOrder"`
 }
 
 // backlogBlockNames are the projectable backlog_review blocks, in schema/enum
@@ -241,6 +243,12 @@ func backlogReviewTool() *mcp.Tool {
 					Type:        "array",
 					Description: "optional allowlist of block names to return; omit it (or pass an empty array) for the full composite. Projecting a subset omits the other blocks from the response and skips the secondary GitHub fetch backing any block not requested (trajectory, prTrajectory), saving rate-limit budget when fanning out across many repos. The meta blocks (repo, generatedAt, openIssueSet) are always returned.",
 					Items:       &jsonschema.Schema{Type: "string", Enum: blockEnum(backlogBlockNames)},
+				},
+				"deferredOrder": {
+					Type:        "string",
+					Description: "order of the deferred block's issues, which also decides which ones a list limit or size trim drops, since both cut from the end: mostInactive (the default) keeps the longest-inactive, for grooming; recentlyActive keeps the most recently active, for resuming recent work",
+					Default:     json.RawMessage(`"` + string(backlog.DeferredMostInactive) + `"`),
+					Enum:        []any{string(backlog.DeferredMostInactive), string(backlog.DeferredRecentlyActive)},
 				},
 			},
 			Required: []string{"owner", "repo"},
@@ -306,7 +314,7 @@ func backlogReviewHandler(resolver *manifest.Resolver, fetcher github.Fetcher, n
 		staleness := backlog.ReduceStaleness(result.Issues, result.TotalOpen, cfg.Staleness.ThresholdDays, in.Limit, deferredNums, n)
 		staleness.FetchLimit = cfg.Staleness.FetchLimit
 		staleness.ThresholdSource = thresholdSource(matched)
-		deferred := backlog.ReduceDeferred(result.Issues, ownerRepo, result.TotalOpen, cfg.Deferred.Labels, in.Limit, result.Capabilities, n)
+		deferred := backlog.ReduceDeferred(result.Issues, ownerRepo, result.TotalOpen, cfg.Deferred.Labels, in.DeferredOrder, in.Limit, result.Capabilities, n)
 		area := backlog.ReduceAreaBalance(result.Issues, result.TotalOpen, cfg.AreaBalance.Labels, mapPrefixes(cfg.AreaBalance.Prefixes))
 		quality := backlog.ReduceQuality(result.Issues, result.TotalOpen, mapQuality(cfg.Quality), in.Limit, n)
 		overlap := backlog.ReduceOverlap(result.Issues, result.TotalOpen, backlog.OverlapParams{TitleThreshold: cfg.Overlap.TitleSimilarityThreshold}, in.Limit)

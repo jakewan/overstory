@@ -2,6 +2,7 @@ package summary
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/jakewan/overstory/internal/github"
@@ -178,6 +179,31 @@ func TestReduceRecommendationsReservesNewestHighLeverageGate(t *testing.T) {
 	}
 	if _, ok := got[11]; ok {
 		t.Error("candidate 11 (older, lower-leverage gate) present — should lose the single reserve slot to #12")
+	}
+}
+
+// TestReduceRecommendationsReserveLeadsUncappedList pins that the reserve leads the
+// list even when nothing is capped here, since a response size bound cuts further from
+// the end, and that the remaining candidates keep the neutral pre-sort.
+func TestReduceRecommendationsReserveLeadsUncappedList(t *testing.T) {
+	p := mkIssue(50, 20, 1, nil, msRef(7, "M"))
+	bug := mkIssue(5, 5, 1, []string{"bug"}, nil)
+	old := mkIssue(6, 90, 1, nil, nil)
+	gate := mkIssue(12, 1, 1, nil, nil)
+	gate.Blocking = blk(50)
+
+	for _, limit := range []int{20, -1} {
+		facts := ReduceRecommendations([]github.Issue{p, bug, old, gate}, "acme/widgets", 4, []string{"bug"}, limit, github.Capabilities{}, now)
+		if facts.ListTruncated {
+			t.Errorf("limit %d: ListTruncated = true, want false for an uncapped list", limit)
+		}
+		got := make([]int, 0, len(facts.Candidates))
+		for _, c := range facts.Candidates {
+			got = append(got, c.Number)
+		}
+		if want := []int{12, 5, 6, 50}; !slices.Equal(got, want) {
+			t.Errorf("limit %d: order = %v, want %v", limit, got, want)
+		}
 	}
 }
 
