@@ -146,11 +146,11 @@ type RecommendationCandidate struct {
 	InactiveDays int            `json:"inactiveDays"`
 }
 
-// gateReserve caps how many ready gates of prioritized work the reduction
-// guarantees a slot when the candidate list caps. Small because an orientation read
-// only needs the top do-first blockers, not all of them; capped further at half the
-// list (below) so the reserve always leaves the bugs-first band at least half the
-// slots.
+// gateReserve caps how many ready gates of prioritized work lead the candidate list.
+// Small because an orientation read only needs the top do-first blockers, not all of
+// them; capped further at half the limit (below) so the limit leaves the bugs-first
+// band at least half the slots. A size trim after this reduction makes no such promise:
+// it cuts from the end, so a severe one can leave only gates.
 const gateReserve = 5
 
 // ReduceRecommendations reduces the fetched open issues to ranking-input
@@ -268,14 +268,14 @@ func isReadyGate(c RecommendationCandidate) bool {
 }
 
 // selectWithReserve picks the candidate list from the pre-sorted candidates, capped at
-// the limit. It guarantees the top ready gates of
-// prioritized work a slot so the do-first blocker of a priority is never evicted by
-// the neutral pre-sort (which weighs neither leverage nor milestone). The reserve is
-// bounded by gateReserve and by half the limit, so the bugs-first band always keeps
-// at least half the slots; within the reserve, gates are ordered by leverage (how
-// much prioritized work they block), then newest, then number, so a freshly-filed
-// high-leverage gate wins rather than being evicted oldest-first. The reserve leads
-// the list — a survival ordering, not a ranking, since the caller owns ranking.
+// the limit. It guarantees the top ready gates of prioritized work a slot so the
+// do-first blocker of a priority is never evicted by the neutral pre-sort (which weighs
+// neither leverage nor milestone). The reserve is bounded by gateReserve and by half
+// the limit, so the limit leaves the bugs-first band at least half the slots; within
+// the reserve, gates are ordered by leverage (how much prioritized work they block),
+// then newest, then number, so a freshly-filed high-leverage gate wins rather than
+// being evicted oldest-first. The reserve leads the list — a survival ordering, not a
+// ranking, since the caller owns ranking.
 func selectWithReserve(preSorted []RecommendationCandidate, limit int) []RecommendationCandidate {
 	reserveCap := gateReserve
 	if half := limit / 2; half < reserveCap {

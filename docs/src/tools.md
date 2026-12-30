@@ -30,7 +30,7 @@ Two consequences worth noting. Because a projectable block can now be absent, th
 
 ### Deferred order (`deferredOrder`)
 
-`backlog_review` lists deferred issues longest-inactive first, which suits grooming. Both `limit` and the total-size bound cut from the end of a list, so on a large backlog that order drops the most recently active issues. Pass `deferredOrder: "recentlyActive"` to list those first and drop the longest-inactive instead. When such a list is cut, every issue missing from it was last active no later than the last one listed. Activity is the last human activity, falling back to the issue's creation time when it has none, so an issue parked today by a label change alone still sorts by its older activity. Any other value is a tool-call error.
+`backlog_review` lists deferred issues longest-inactive first, which suits grooming. Both `limit` and the total-size bound cut from the end of a list, so on a large backlog that order drops the most recently active issues. Pass `deferredOrder: "recentlyActive"` to list those first and drop the longest-inactive instead. Of the issues fetched, every one such a cut removes was last active no later than the last one listed. Under the block's `fetchTruncated` that says nothing about the issues never fetched, which are the most recently updated ones. Activity here is the newest comment not written by a bot, among the recent comments the fetch reads, or else the issue's creation, so an issue whose only recent change is a label or an edit sorts by its older activity. Any other value is a tool-call error.
 
 ## Cross-cutting conventions
 
