@@ -134,11 +134,13 @@ jobs:
           fi
 
           # Coverage. Because nothing is installed (cache: false above), mise
-          # reports one entry per declared pin, so a short payload means it gave
-          # up on a tool — the upstream lookup failed — and the pins it dropped
-          # were never compared against anything.
+          # reports one entry per declared pin, so a short payload means it
+          # dropped a tool that was then never compared against anything. Either
+          # the upstream lookup failed, or the pin is newer than the newest
+          # release mise's minimum_release_age admits (a day by default), which
+          # clears once the release is old enough.
           if [ "$reported" -ne "$count" ]; then
-            fail "mise reported $reported of $count declared pins, so some were never checked"
+            fail "mise reported $reported of $count declared pins, so some were never checked (a failed lookup, or a pin newer than mise's release-age cutoff)"
           fi
           if ! unresolved="$(jq -r 'to_entries[] | select(.value.latest == null) | .key' <<<"$outdated")"; then
             fail "jq could not read the resolved versions"
