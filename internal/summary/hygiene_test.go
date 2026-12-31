@@ -100,6 +100,22 @@ func TestReduceHygieneCountUncappedListCapped(t *testing.T) {
 	}
 }
 
+// TestReduceHygieneEmptyListsNonNil pins that a signal with nothing flagged
+// serializes its list as [] rather than null.
+func TestReduceHygieneEmptyListsNonNil(t *testing.T) {
+	facts := ReduceHygiene(nil, 0, hygieneParams(), 20, now)
+	for name, signal := range map[string]HygieneSignal{
+		"missingArea":            facts.MissingArea,
+		"unmilestonedAged":       facts.UnmilestonedAged,
+		"stale":                  facts.Stale,
+		"deferredWithoutContext": facts.DeferredWithoutContext,
+	} {
+		if signal.Issues == nil {
+			t.Errorf("%s issues = nil, want non-nil empty slice (serializes [] not null)", name)
+		}
+	}
+}
+
 // TestReduceHygieneAreaLabelsObserved pins the observation that tells a caller
 // whether the missing-area count is a defect list or a statement that the
 // repository classifies nothing by area. The signal itself is never conditional:

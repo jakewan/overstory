@@ -1,6 +1,7 @@
 package maintenance
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -52,6 +53,30 @@ func TestReduceBatchPreservesOrderAndGroupsPerRepo(t *testing.T) {
 	}
 	if facts.Author != "alice" {
 		t.Errorf("Author = %q, want alice", facts.Author)
+	}
+}
+
+// TestReduceBatchItemsOnTheWire pins that a repo that was read always sends its
+// items, as [] when there are none, and that one that could not be read sends no
+// items at all, so an empty list never stands for an unknown one.
+func TestReduceBatchItemsOnTheWire(t *testing.T) {
+	entries := []BatchEntry{
+		{Repo: "acme/read", Result: eventsResult(nil, 4900, base)},
+		{Repo: "acme/unread", Unavailable: UnavailableFetchFailed},
+	}
+	facts := ReduceBatch(entries, "alice", base, base.Add(time.Hour))
+	want := []string{
+		`{"repo":"acme/read","available":true,"items":[]}`,
+		`{"repo":"acme/unread","available":false,"unavailable":"fetch_failed"}`,
+	}
+	for i, w := range want {
+		got, err := json.Marshal(facts.Repos[i])
+		if err != nil {
+			t.Fatalf("Marshal: %v", err)
+		}
+		if string(got) != w {
+			t.Errorf("Repos[%d] = %s, want %s", i, got, w)
+		}
 	}
 }
 

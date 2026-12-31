@@ -337,6 +337,7 @@ func TestWireReplies(t *testing.T) {
 
 			if tt.tool != "" {
 				assertFactsAgree(t, reply)
+				assertNoNulls(t, reply)
 			}
 			if tt.elideTools {
 				list := wireExchange(t, wireServer(t, fakeFetcher{}, wireBareManifest), true, wireListRequest)
@@ -357,6 +358,16 @@ func TestWireReplies(t *testing.T) {
 		}
 	}
 
+	for _, tool := range toolNames(t) {
+		if !called[tool] {
+			t.Errorf("no case saves a successful %s call; add one", tool)
+		}
+	}
+}
+
+// toolNames returns the name of every tool the server lists.
+func toolNames(t *testing.T) []string {
+	t.Helper()
 	var tools []struct {
 		Name string `json:"name"`
 	}
@@ -364,11 +375,11 @@ func TestWireReplies(t *testing.T) {
 	if err := json.Unmarshal(listedTools(t, list), &tools); err != nil {
 		t.Fatalf("decode tool list: %v", err)
 	}
-	for _, tool := range tools {
-		if !called[tool.Name] {
-			t.Errorf("no case saves a successful %s call; add one", tool.Name)
-		}
+	names := make([]string, len(tools))
+	for i, tool := range tools {
+		names[i] = tool.Name
 	}
+	return names
 }
 
 // listedTools returns the tool list exactly as a tools/list reply spells it.
@@ -397,6 +408,62 @@ func elideTools(t *testing.T, reply, tools []byte) []byte {
 	return bytes.Replace(reply, tools, []byte("[]"), 1)
 }
 
+// TestWireEmptyListsAreNotNull pins that no tool sends null where it has nothing
+// to report. The saved replies cannot show this for a list their case happens to
+// fill, and a list inside another list's entries exists only when there is an
+// entry to hold it, so each tool runs against both kinds of emptiness.
+func TestWireEmptyListsAreNotNull(t *testing.T) {
+	windowArgs := `{"owner":"acme","repo":"widgets",` + wireWindowArgs + `}`
+	batchArgs := `{"repos":["acme/widgets"],` + wireWindowArgs + `}`
+	arguments := map[string]string{
+		"backlog_review":             wireRepoArgs,
+		"project_summary":            wireRepoArgs,
+		"milestone_tracks":           wireRepoArgs,
+		"authored_activity":          windowArgs,
+		"authored_activity_batch":    batchArgs,
+		"maintenance_activity":       windowArgs,
+		"maintenance_activity_batch": batchArgs,
+	}
+	repositories := []struct {
+		name     string
+		fetcher  fakeFetcher
+		manifest string
+	}{
+		{name: "empty repository", manifest: wireBareManifest},
+		{
+			// The milestones hold no issue, one of them has no tracks and the other's
+			// track names only another repository's issue, the critical-path stream has
+			// no members, and the issue has no edges or references.
+			name:     "entries with nothing in them",
+			manifest: backlogProjectionManifest,
+			fetcher: fakeFetcher{
+				result: github.IssueListResult{Issues: []github.Issue{deferredIssue(1, daysAgo(100), "deferred")}, TotalOpen: 1},
+				milestones: github.MilestoneListResult{
+					Milestones: []github.Milestone{
+						{Number: 7, Title: "M7", URL: "u7"},
+						{Number: 8, Title: "M8", URL: "u8", Description: "**Elsewhere**: other/repo#5\n"},
+					},
+					TotalOpen: 2,
+				},
+			},
+		},
+	}
+	tools := toolNames(t)
+	for _, repository := range repositories {
+		for _, tool := range tools {
+			t.Run(repository.name+"/"+tool, func(t *testing.T) {
+				args, ok := arguments[tool]
+				if !ok {
+					t.Fatalf("no arguments for %s; add them", tool)
+				}
+				reply := wireExchange(t, wireServer(t, repository.fetcher, repository.manifest), true, wireCall(tool, args))
+				assertFactsAgree(t, reply)
+				assertNoNulls(t, reply)
+			})
+		}
+	}
+}
+
 // TestWireIntegralLimitSpelling pins that a whole number written with a decimal
 // point means the same as without one, since JSON does not distinguish them.
 func TestWireIntegralLimitSpelling(t *testing.T) {
@@ -409,6 +476,36 @@ func TestWireIntegralLimitSpelling(t *testing.T) {
 	if plain, decimal := reply("2"), reply("2.0"); plain != decimal {
 		t.Errorf("limit 2.0 and limit 2 differ: %s", firstDifference(plain, decimal))
 	}
+}
+
+// assertNoNulls fails on each null in a tool result. A nil Go slice encodes as
+// null, which a client that loops over the list may not expect.
+func assertNoNulls(t *testing.T, reply []byte) {
+	t.Helper()
+	var message struct {
+		Result struct {
+			StructuredContent any `json:"structuredContent"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(reply, &message); err != nil {
+		t.Fatalf("decode reply: %v", err)
+	}
+	var walk func(path string, value any)
+	walk = func(path string, value any) {
+		switch v := value.(type) {
+		case nil:
+			t.Errorf("%s is null", path)
+		case map[string]any:
+			for key, child := range v {
+				walk(path+"."+key, child)
+			}
+		case []any:
+			for i, child := range v {
+				walk(fmt.Sprintf("%s[%d]", path, i), child)
+			}
+		}
+	}
+	walk("structuredContent", message.Result.StructuredContent)
 }
 
 // assertFactsAgree fails unless the reply is a successful tool result whose text

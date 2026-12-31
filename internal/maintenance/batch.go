@@ -57,14 +57,16 @@ type BatchFacts struct {
 // grouped Items (and the per-repo Truncated fidelity signal), or unavailable with
 // a reason (and, for a throttle, the ResetAt the caller can retry at). Available
 // is always emitted so a caller branches on it explicitly rather than inferring
-// from a missing field; Items and Truncated omit on the unavailable path, and an
-// available repo with no qualifying mutations simply carries no items.
+// from a missing field. Items is [] for an available repo with no qualifying
+// mutations and omitted for an unavailable one, whose items are unknown; omitzero
+// is what keeps the empty list, which omitempty would drop. Truncated omits unless
+// set.
 type RepoActivity struct {
 	Repo        string         `json:"repo"`
 	Available   bool           `json:"available"`
 	Unavailable string         `json:"unavailable,omitempty"`
 	ResetAt     *time.Time     `json:"resetAt,omitempty"`
-	Items       []ItemActivity `json:"items,omitempty"`
+	Items       []ItemActivity `json:"items,omitzero"`
 	Truncated   bool           `json:"truncated,omitempty"`
 }
 
