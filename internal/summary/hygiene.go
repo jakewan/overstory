@@ -88,7 +88,8 @@ type HygieneFacts struct {
 
 // HygieneSignal is one signal's full count and capped list. Count is the total
 // over the fetched window (uncapped); Issues is the list capped at the limit, with
-// ListTruncated set when it was capped.
+// ListTruncated set when it was capped. Issues is non-nil even when empty, so it
+// serializes as [] rather than null.
 type HygieneSignal struct {
 	Count         int            `json:"count"`
 	Issues        []HygieneIssue `json:"issues"`
@@ -186,6 +187,6 @@ func toSignal(issues []HygieneIssue, listLimit int) HygieneSignal {
 		sig.ListTruncated = true
 		issues = issues[:listLimit]
 	}
-	sig.Issues = issues
+	sig.Issues = append(sig.Issues, issues...)
 	return sig
 }

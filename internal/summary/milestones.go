@@ -33,7 +33,8 @@ type MilestoneFacts struct {
 // to this milestone, capped at the list limit. MembershipTruncated is set when
 // the member list is a floor — fewer members are listed than the milestone's open
 // count — whether because the issue fetch truncated or the list capped, so a
-// caller never reads a partial membership as complete.
+// caller never reads a partial membership as complete. Members is non-nil even
+// when empty, so it serializes as [] rather than null.
 type MilestoneProgress struct {
 	Number              int              `json:"number"`
 	Title               string           `json:"title"`
@@ -105,7 +106,7 @@ func ReduceMilestones(milestones []github.Milestone, totalOpenMilestones int, mi
 			URL:          m.URL,
 			OpenIssues:   m.OpenIssues,
 			ClosedIssues: m.ClosedIssues,
-			Members:      members,
+			Members:      append(make([]MilestoneIssue, 0, len(members)), members...),
 			// Floor relative to the authoritative open count: capped list or a
 			// truncated issue fetch both surface here, never silently.
 			MembershipTruncated: len(members) < m.OpenIssues,

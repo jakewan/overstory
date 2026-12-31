@@ -38,6 +38,15 @@ func TestReduceMilestonesGroupsMembers(t *testing.T) {
 	}
 }
 
+// TestReduceMilestonesEmptyMembersNonNil pins that a milestone holding none of
+// the fetched issues serializes its members as [] rather than null.
+func TestReduceMilestonesEmptyMembersNonNil(t *testing.T) {
+	facts := ReduceMilestones([]github.Milestone{{Number: 7, Title: "New"}}, 1, false, nil, 20, now)
+	if facts.Milestones[0].Members == nil {
+		t.Error("Members = nil, want non-nil empty slice (serializes [] not null)")
+	}
+}
+
 // TestReduceMilestonesMembershipTruncatedWhenCountExceedsFetched is the M1 case:
 // a milestone's authoritative open count exceeds the members present in the
 // fetched window, so the membership list is a floor and must say so.

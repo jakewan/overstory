@@ -23,7 +23,7 @@ Below is a **trimmed snapshot** of what `project_summary` returns for a small re
       "listTruncated": false
     },
     "areaLabelsObserved": true,
-    "stale": { "count": 0, "issues": null, "listTruncated": false }
+    "stale": { "count": 0, "issues": [], "listTruncated": false }
   },
   "openPRs": { "available": true, "openPRCount": 0, "pullRequests": [] },
   "recommendations": {
