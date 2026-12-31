@@ -91,14 +91,14 @@ jobs:
         # mise-action does not pass its token to later steps by default (its
         # persist_github_token input), so this step sets one for itself. Without
         # it, mise's GitHub lookups are anonymous, and a rate limit can drop a
-        # pin from the report, which fails this step as a reporter failure.
+        # pin from the report, which fails this step as an incomplete check.
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           # Every guard names its own cause: sharing one message would
           # misattribute the reporter's breakage to the pins, which is the
           # confusion this step exists to avoid.
-          fail() { echo "::error::$1 — the reporter failed, not the pins"; exit 1; }
+          fail() { echo "::error::$1 — this run could not check every pin"; exit 1; }
 
           # Cosmetic: renders the table onto the run page, and deliberately not
           # allowed to decide the step. Under errexit a mise failure here would
