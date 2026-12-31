@@ -1,0 +1,43 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"author\":\"alice\",\"generatedAt\":\"2026-06-09T00:00:00Z\",\"items\":[{\"events\":[{\"at\":\"2026-05-15T12:00:00Z\",\"type\":\"labeled\",\"viaAutomation\":false},{\"at\":\"2026-05-15T13:00:00Z\",\"type\":\"closed\",\"viaAutomation\":false}],\"isPullRequest\":false,\"number\":100,\"title\":\"item\"}],\"rateLimit\":{\"remaining\":4900,\"resetAt\":\"2026-06-09T01:00:00Z\"},\"repo\":\"acme/widgets\",\"since\":\"2026-05-01T00:00:00Z\",\"truncated\":false,\"until\":\"2026-06-01T00:00:00Z\"}"
+      }
+    ],
+    "structuredContent": {
+      "author": "alice",
+      "generatedAt": "2026-06-09T00:00:00Z",
+      "items": [
+        {
+          "events": [
+            {
+              "at": "2026-05-15T12:00:00Z",
+              "type": "labeled",
+              "viaAutomation": false
+            },
+            {
+              "at": "2026-05-15T13:00:00Z",
+              "type": "closed",
+              "viaAutomation": false
+            }
+          ],
+          "isPullRequest": false,
+          "number": 100,
+          "title": "item"
+        }
+      ],
+      "rateLimit": {
+        "remaining": 4900,
+        "resetAt": "2026-06-09T01:00:00Z"
+      },
+      "repo": "acme/widgets",
+      "since": "2026-05-01T00:00:00Z",
+      "truncated": false,
+      "until": "2026-06-01T00:00:00Z"
+    }
+  }
+}
