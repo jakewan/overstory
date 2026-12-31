@@ -114,6 +114,9 @@ func TestMaintenanceActivityBatchUnknownAuthorYieldsZeroItems(t *testing.T) {
 		if len(r.Items) != 0 {
 			t.Errorf("Repos[%d] has %d items, want 0 (actor matched nothing)", i, len(r.Items))
 		}
+		if r.Items == nil {
+			t.Errorf("Repos[%d] has no items list, want an empty one (the repository was read)", i)
+		}
 	}
 }
 
