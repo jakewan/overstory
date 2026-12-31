@@ -1,0 +1,52 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"author\":\"alice\",\"generatedAt\":\"2026-06-09T00:00:00Z\",\"rateLimit\":{\"remaining\":4900,\"resetAt\":\"2026-06-09T01:00:00Z\"},\"repos\":[{\"available\":true,\"items\":[{\"events\":[{\"at\":\"2026-05-15T12:00:00Z\",\"type\":\"labeled\",\"viaAutomation\":false},{\"at\":\"2026-05-15T13:00:00Z\",\"type\":\"closed\",\"viaAutomation\":false}],\"isPullRequest\":false,\"number\":100,\"title\":\"item\"}],\"repo\":\"acme/widgets\"},{\"available\":false,\"repo\":\"ghost/missing\",\"unavailable\":\"not_found\"}],\"since\":\"2026-05-01T00:00:00Z\",\"until\":\"2026-06-01T00:00:00Z\"}"
+      }
+    ],
+    "structuredContent": {
+      "author": "alice",
+      "generatedAt": "2026-06-09T00:00:00Z",
+      "rateLimit": {
+        "remaining": 4900,
+        "resetAt": "2026-06-09T01:00:00Z"
+      },
+      "repos": [
+        {
+          "available": true,
+          "items": [
+            {
+              "events": [
+                {
+                  "at": "2026-05-15T12:00:00Z",
+                  "type": "labeled",
+                  "viaAutomation": false
+                },
+                {
+                  "at": "2026-05-15T13:00:00Z",
+                  "type": "closed",
+                  "viaAutomation": false
+                }
+              ],
+              "isPullRequest": false,
+              "number": 100,
+              "title": "item"
+            }
+          ],
+          "repo": "acme/widgets"
+        },
+        {
+          "available": false,
+          "repo": "ghost/missing",
+          "unavailable": "not_found"
+        }
+      ],
+      "since": "2026-05-01T00:00:00Z",
+      "until": "2026-06-01T00:00:00Z"
+    }
+  }
+}

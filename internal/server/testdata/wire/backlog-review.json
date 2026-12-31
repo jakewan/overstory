@@ -1,0 +1,291 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"areaBalance\":{\"areas\":[{\"area\":\"simulation\",\"count\":1}],\"fetchTruncated\":false,\"fetchedCount\":3,\"multiAreaCount\":0,\"openIssueCount\":3,\"unclassified\":2},\"criticalPath\":{\"available\":true,\"configured\":true,\"fetchTruncated\":false,\"fetchedCount\":1,\"labelTruncatedCount\":0,\"offPathCount\":0,\"streams\":[{\"gateCleared\":false,\"listTruncated\":false,\"members\":[{\"number\":2,\"title\":\"issue\"}],\"stream\":\"simulation\"}],\"unareaedCount\":0},\"crossRef\":{\"fetchTruncated\":false,\"fetchedCount\":3,\"groupCount\":0,\"groups\":[],\"largestGroupSize\":0,\"limit\":20,\"linkedCount\":0,\"listTruncated\":false,\"openIssueCount\":3,\"refsTruncated\":false},\"deferred\":{\"configured\":true,\"configuredLabels\":[\"deferred\"],\"deferredCount\":1,\"deferredIssues\":[{\"ageDays\":365,\"blockedBy\":[],\"blockedByExternal\":[],\"blockedByState\":\"available\",\"blockedByTruncated\":false,\"blocking\":[],\"blockingTruncated\":false,\"bodyRefs\":[],\"bodyRefsExternal\":[],\"inactiveDays\":100,\"labelsTruncated\":false,\"lastHumanActivityAt\":\"2026-03-01T00:00:00Z\",\"matchedLabels\":[\"deferred\"],\"number\":1,\"readiness\":\"ready\",\"subIssueGapState\":\"available\",\"subIssues\":[],\"subIssuesCompleted\":0,\"subIssuesTotal\":0,\"subIssuesTruncated\":false,\"title\":\"issue\",\"url\":\"https://example.com\"}],\"fetchTruncated\":false,\"fetchedCount\":3,\"limit\":20,\"listTruncated\":false,\"openIssueCount\":3},\"dependencies\":{\"blocked\":[],\"blockedCount\":0,\"blockedTruncated\":false,\"fetchTruncated\":false,\"fetchedCount\":3,\"gateCount\":0,\"gates\":[],\"gatesTruncated\":false,\"limit\":20,\"openIssueCount\":3,\"provisional\":[],\"provisionalCount\":0,\"provisionalTruncated\":false,\"readyCount\":3,\"seams\":{\"blockedBy\":\"available\",\"subIssueGap\":\"available\"}},\"generatedAt\":\"2026-06-09T00:00:00Z\",\"openIssueSet\":{\"fetchTruncated\":false,\"numbers\":[1,2,3]},\"overlap\":{\"fetchTruncated\":false,\"fetchedCount\":3,\"groupCount\":1,\"groups\":[{\"issues\":[{\"number\":1,\"title\":\"issue\",\"url\":\"https://example.com\"},{\"number\":2,\"title\":\"issue\",\"url\":\"https://example.com\"}],\"sharedTokens\":[\"issue\"]}],\"largestGroupSize\":2,\"limit\":20,\"listTruncated\":false,\"openIssueCount\":3,\"overlappingCount\":2,\"titleThreshold\":0.5},\"prTrajectory\":{\"available\":true,\"fetchTruncated\":false,\"fetchedCount\":0,\"windows\":[{\"closed\":0,\"days\":7,\"net\":0,\"opened\":0},{\"closed\":0,\"days\":30,\"net\":0,\"opened\":0},{\"closed\":0,\"days\":90,\"net\":0,\"opened\":0}]},\"quality\":{\"categoriesConfigured\":false,\"configuredCategories\":[],\"fetchTruncated\":false,\"fetchedCount\":3,\"flaggedCount\":3,\"flaggedIssues\":[{\"ageDays\":365,\"bodyLength\":0,\"labelCount\":0,\"missingBody\":true,\"missingCategories\":[],\"noLabels\":true,\"number\":3,\"title\":\"a fixable rendering bug\",\"url\":\"https://example.com\"},{\"ageDays\":365,\"bodyLength\":0,\"labelCount\":1,\"missingBody\":true,\"missingCategories\":[],\"noLabels\":false,\"number\":1,\"title\":\"issue\",\"url\":\"https://example.com\"},{\"ageDays\":365,\"bodyLength\":0,\"labelCount\":2,\"missingBody\":true,\"missingCategories\":[],\"noLabels\":false,\"number\":2,\"title\":\"issue\",\"url\":\"https://example.com\"}],\"limit\":20,\"listTruncated\":false,\"minBodyLength\":1,\"missingBodyCount\":3,\"missingCategoryCounts\":{},\"noLabelsCount\":1,\"openIssueCount\":3},\"repo\":\"acme/widgets\",\"staleness\":{\"buckets\":[{\"count\":0,\"maxDays\":60,\"minDays\":30},{\"count\":0,\"maxDays\":90,\"minDays\":60},{\"count\":0,\"maxDays\":0,\"minDays\":90}],\"deferredExcludedCount\":1,\"fetchLimit\":2000,\"fetchTruncated\":false,\"fetchedCount\":3,\"freshCount\":2,\"limit\":20,\"listTruncated\":false,\"openIssueCount\":3,\"staleCount\":0,\"staleIssues\":[],\"thresholdDays\":30,\"thresholdSource\":\"manifest\"},\"trajectory\":{\"available\":true,\"fetchTruncated\":false,\"fetchedCount\":0,\"windows\":[{\"closed\":0,\"created\":0,\"days\":7,\"net\":0},{\"closed\":0,\"created\":0,\"days\":30,\"net\":0},{\"closed\":0,\"created\":0,\"days\":90,\"net\":0}]}}"
+      }
+    ],
+    "structuredContent": {
+      "areaBalance": {
+        "areas": [
+          {
+            "area": "simulation",
+            "count": 1
+          }
+        ],
+        "fetchTruncated": false,
+        "fetchedCount": 3,
+        "multiAreaCount": 0,
+        "openIssueCount": 3,
+        "unclassified": 2
+      },
+      "criticalPath": {
+        "available": true,
+        "configured": true,
+        "fetchTruncated": false,
+        "fetchedCount": 1,
+        "labelTruncatedCount": 0,
+        "offPathCount": 0,
+        "streams": [
+          {
+            "gateCleared": false,
+            "listTruncated": false,
+            "members": [
+              {
+                "number": 2,
+                "title": "issue"
+              }
+            ],
+            "stream": "simulation"
+          }
+        ],
+        "unareaedCount": 0
+      },
+      "crossRef": {
+        "fetchTruncated": false,
+        "fetchedCount": 3,
+        "groupCount": 0,
+        "groups": [],
+        "largestGroupSize": 0,
+        "limit": 20,
+        "linkedCount": 0,
+        "listTruncated": false,
+        "openIssueCount": 3,
+        "refsTruncated": false
+      },
+      "deferred": {
+        "configured": true,
+        "configuredLabels": [
+          "deferred"
+        ],
+        "deferredCount": 1,
+        "deferredIssues": [
+          {
+            "ageDays": 365,
+            "blockedBy": [],
+            "blockedByExternal": [],
+            "blockedByState": "available",
+            "blockedByTruncated": false,
+            "blocking": [],
+            "blockingTruncated": false,
+            "bodyRefs": [],
+            "bodyRefsExternal": [],
+            "inactiveDays": 100,
+            "labelsTruncated": false,
+            "lastHumanActivityAt": "2026-03-01T00:00:00Z",
+            "matchedLabels": [
+              "deferred"
+            ],
+            "number": 1,
+            "readiness": "ready",
+            "subIssueGapState": "available",
+            "subIssues": [],
+            "subIssuesCompleted": 0,
+            "subIssuesTotal": 0,
+            "subIssuesTruncated": false,
+            "title": "issue",
+            "url": "https://example.com"
+          }
+        ],
+        "fetchTruncated": false,
+        "fetchedCount": 3,
+        "limit": 20,
+        "listTruncated": false,
+        "openIssueCount": 3
+      },
+      "dependencies": {
+        "blocked": [],
+        "blockedCount": 0,
+        "blockedTruncated": false,
+        "fetchTruncated": false,
+        "fetchedCount": 3,
+        "gateCount": 0,
+        "gates": [],
+        "gatesTruncated": false,
+        "limit": 20,
+        "openIssueCount": 3,
+        "provisional": [],
+        "provisionalCount": 0,
+        "provisionalTruncated": false,
+        "readyCount": 3,
+        "seams": {
+          "blockedBy": "available",
+          "subIssueGap": "available"
+        }
+      },
+      "generatedAt": "2026-06-09T00:00:00Z",
+      "openIssueSet": {
+        "fetchTruncated": false,
+        "numbers": [
+          1,
+          2,
+          3
+        ]
+      },
+      "overlap": {
+        "fetchTruncated": false,
+        "fetchedCount": 3,
+        "groupCount": 1,
+        "groups": [
+          {
+            "issues": [
+              {
+                "number": 1,
+                "title": "issue",
+                "url": "https://example.com"
+              },
+              {
+                "number": 2,
+                "title": "issue",
+                "url": "https://example.com"
+              }
+            ],
+            "sharedTokens": [
+              "issue"
+            ]
+          }
+        ],
+        "largestGroupSize": 2,
+        "limit": 20,
+        "listTruncated": false,
+        "openIssueCount": 3,
+        "overlappingCount": 2,
+        "titleThreshold": 0.5
+      },
+      "prTrajectory": {
+        "available": true,
+        "fetchTruncated": false,
+        "fetchedCount": 0,
+        "windows": [
+          {
+            "closed": 0,
+            "days": 7,
+            "net": 0,
+            "opened": 0
+          },
+          {
+            "closed": 0,
+            "days": 30,
+            "net": 0,
+            "opened": 0
+          },
+          {
+            "closed": 0,
+            "days": 90,
+            "net": 0,
+            "opened": 0
+          }
+        ]
+      },
+      "quality": {
+        "categoriesConfigured": false,
+        "configuredCategories": [],
+        "fetchTruncated": false,
+        "fetchedCount": 3,
+        "flaggedCount": 3,
+        "flaggedIssues": [
+          {
+            "ageDays": 365,
+            "bodyLength": 0,
+            "labelCount": 0,
+            "missingBody": true,
+            "missingCategories": [],
+            "noLabels": true,
+            "number": 3,
+            "title": "a fixable rendering bug",
+            "url": "https://example.com"
+          },
+          {
+            "ageDays": 365,
+            "bodyLength": 0,
+            "labelCount": 1,
+            "missingBody": true,
+            "missingCategories": [],
+            "noLabels": false,
+            "number": 1,
+            "title": "issue",
+            "url": "https://example.com"
+          },
+          {
+            "ageDays": 365,
+            "bodyLength": 0,
+            "labelCount": 2,
+            "missingBody": true,
+            "missingCategories": [],
+            "noLabels": false,
+            "number": 2,
+            "title": "issue",
+            "url": "https://example.com"
+          }
+        ],
+        "limit": 20,
+        "listTruncated": false,
+        "minBodyLength": 1,
+        "missingBodyCount": 3,
+        "missingCategoryCounts": {},
+        "noLabelsCount": 1,
+        "openIssueCount": 3
+      },
+      "repo": "acme/widgets",
+      "staleness": {
+        "buckets": [
+          {
+            "count": 0,
+            "maxDays": 60,
+            "minDays": 30
+          },
+          {
+            "count": 0,
+            "maxDays": 90,
+            "minDays": 60
+          },
+          {
+            "count": 0,
+            "maxDays": 0,
+            "minDays": 90
+          }
+        ],
+        "deferredExcludedCount": 1,
+        "fetchLimit": 2000,
+        "fetchTruncated": false,
+        "fetchedCount": 3,
+        "freshCount": 2,
+        "limit": 20,
+        "listTruncated": false,
+        "openIssueCount": 3,
+        "staleCount": 0,
+        "staleIssues": [],
+        "thresholdDays": 30,
+        "thresholdSource": "manifest"
+      },
+      "trajectory": {
+        "available": true,
+        "fetchTruncated": false,
+        "fetchedCount": 0,
+        "windows": [
+          {
+            "closed": 0,
+            "created": 0,
+            "days": 7,
+            "net": 0
+          },
+          {
+            "closed": 0,
+            "created": 0,
+            "days": 30,
+            "net": 0
+          },
+          {
+            "closed": 0,
+            "created": 0,
+            "days": 90,
+            "net": 0
+          }
+        ]
+      }
+    }
+  }
+}

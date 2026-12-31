@@ -1,0 +1,19 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "capabilities": {
+      "logging": {},
+      "tools": {
+        "listChanged": true
+      }
+    },
+    "instructions": "Overstory returns reduced GitHub repository facts for the caller to render. The dependency fields that backlog_review and project_summary project are the server's reductions, not GitHub's lists. blockedBy, blocking, and subIssues are the ascending, distinct numbers of same-repository issues still open: closed edges are removed, a blocked-by edge into another repository moves to blockedByExternal as a {repo, number} pair (distinct, ordered by repository then number), and cross-repository blocking and sub-issue edges are dropped. Each list is capped by the fetch: blockedByTruncated, blockingTruncated, and subIssuesTruncated mark a capped list as a floor, and blockedByTruncated bounds blockedByExternal too. subIssuesTotal − subIssuesCompleted comes from GitHub's summary over every child, in any repository, and is an upper bound on open children, not an exact count: it is treated as a gate but can over-report after a not-planned closure, so a parent may read blocked with no open child, and it is not a measure of how many children subIssues omits. Derived fields: subIssueGate (backlog_review's dependencies block) is that gap read as a gate, false where the repository does not carry sub-issues; gatesPrioritized (project_summary's recommendations) is the subset of blocking whose target is milestoned or bug-labeled within the fetched window, a floor under blockingTruncated or fetchTruncated; blockingCount (project_summary's dependency gates) is how many open same-repository issues a gate blocks, though it may not be their only blocker, a floor under blockingTruncated. bodyRefs are references to this repository's issues parsed from the body text, code spans included; one into another repository or a fork goes to bodyRefsExternal as {repo, number} or {forkOwner, number}, except a link, kept only as its text, so [#5](a URL elsewhere) reads as local 5. Neither bodyRefs nor bodyRefsExternal is an edge: each is what the text says, direction unread, and never gates; any entry may be closed, a pull request, or nonexistent.",
+    "protocolVersion": "2025-06-18",
+    "serverInfo": {
+      "name": "overstory",
+      "title": "Overstory",
+      "version": "0.1.0"
+    }
+  }
+}

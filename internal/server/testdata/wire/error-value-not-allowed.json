@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "validating \"arguments\": validating root: validating /properties/deferredOrder: enum: newest does not equal any of: [mostInactive recentlyActive]"
+      }
+    ],
+    "isError": true
+  }
+}

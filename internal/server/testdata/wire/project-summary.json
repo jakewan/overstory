@@ -1,0 +1,209 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"areaInventory\":{\"areas\":[{\"active\":2,\"area\":\"simulation\",\"deferred\":0}],\"fetchTruncated\":false,\"fetchedCount\":2,\"openIssueCount\":2,\"unclassified\":{\"active\":0,\"area\":\"\",\"deferred\":0}},\"criticalPath\":{\"available\":true,\"configured\":true,\"fetchTruncated\":false,\"fetchedCount\":1,\"labelTruncatedCount\":0,\"offPathCount\":0,\"streams\":[{\"gateCleared\":false,\"listTruncated\":false,\"members\":[{\"number\":1,\"title\":\"issue\"}],\"stream\":\"simulation\"}],\"unareaedCount\":0},\"dependencies\":{\"blockedCount\":0,\"fetchTruncated\":false,\"fetchedCount\":2,\"gateCount\":0,\"gates\":[],\"gatesTruncated\":false,\"limit\":20,\"openIssueCount\":2,\"provisionalCount\":0,\"readyCount\":2,\"seams\":{\"blockedBy\":\"available\",\"subIssueGap\":\"available\"}},\"generatedAt\":\"2026-06-09T00:00:00Z\",\"hygiene\":{\"areaLabelsObserved\":true,\"deferredWithoutContext\":{\"count\":0,\"issues\":null,\"listTruncated\":false},\"fetchTruncated\":false,\"fetchedCount\":2,\"labelTruncatedCount\":0,\"limit\":20,\"missingArea\":{\"count\":0,\"issues\":null,\"listTruncated\":false},\"openIssueCount\":2,\"stale\":{\"count\":0,\"issues\":null,\"listTruncated\":false},\"unmilestonedAged\":{\"count\":0,\"issues\":null,\"listTruncated\":false}},\"milestones\":{\"available\":true,\"fetchTruncated\":false,\"fetchedCount\":1,\"limit\":20,\"listTruncated\":false,\"milestones\":[{\"closedIssues\":4,\"members\":[{\"ageDays\":10,\"number\":1,\"title\":\"issue\",\"url\":\"u\"}],\"membershipTruncated\":false,\"number\":7,\"openIssues\":1,\"title\":\"R5\",\"url\":\"m7\"}],\"openMilestones\":1},\"openIssueSet\":{\"fetchTruncated\":false,\"numbers\":[1,2]},\"openPRs\":{\"available\":true,\"fetchTruncated\":false,\"fetchedCount\":1,\"limit\":20,\"listTruncated\":false,\"openPRCount\":1,\"pullRequests\":[{\"branch\":\"feature/x\",\"ciStatus\":\"SUCCESS\",\"draft\":false,\"inactiveDays\":2,\"number\":10,\"stale\":false,\"title\":\"pr\",\"url\":\"u10\"}],\"stalePRCount\":0},\"recommendations\":{\"candidates\":[{\"ageDays\":10,\"blockedBy\":[],\"blockedByExternal\":[],\"blockedByState\":\"available\",\"blockedByTruncated\":false,\"blocking\":[],\"blockingTruncated\":false,\"bodyRefs\":[],\"bodyRefsExternal\":[],\"gatesPrioritized\":[],\"inactiveDays\":10,\"isBug\":true,\"milestone\":\"R5\",\"number\":1,\"readiness\":\"ready\",\"subIssueGapState\":\"available\",\"subIssues\":[],\"subIssuesCompleted\":0,\"subIssuesTotal\":0,\"subIssuesTruncated\":false,\"title\":\"issue\",\"url\":\"u\"},{\"ageDays\":10,\"blockedBy\":[],\"blockedByExternal\":[],\"blockedByState\":\"available\",\"blockedByTruncated\":false,\"blocking\":[],\"blockingTruncated\":false,\"bodyRefs\":[],\"bodyRefsExternal\":[],\"gatesPrioritized\":[],\"inactiveDays\":10,\"isBug\":false,\"number\":2,\"readiness\":\"ready\",\"subIssueGapState\":\"available\",\"subIssues\":[],\"subIssuesCompleted\":0,\"subIssuesTotal\":0,\"subIssuesTruncated\":false,\"title\":\"issue\",\"url\":\"u\"}],\"fetchTruncated\":false,\"fetchedCount\":2,\"limit\":20,\"listTruncated\":false,\"openIssueCount\":2},\"repo\":\"acme/widgets\"}"
+      }
+    ],
+    "structuredContent": {
+      "areaInventory": {
+        "areas": [
+          {
+            "active": 2,
+            "area": "simulation",
+            "deferred": 0
+          }
+        ],
+        "fetchTruncated": false,
+        "fetchedCount": 2,
+        "openIssueCount": 2,
+        "unclassified": {
+          "active": 0,
+          "area": "",
+          "deferred": 0
+        }
+      },
+      "criticalPath": {
+        "available": true,
+        "configured": true,
+        "fetchTruncated": false,
+        "fetchedCount": 1,
+        "labelTruncatedCount": 0,
+        "offPathCount": 0,
+        "streams": [
+          {
+            "gateCleared": false,
+            "listTruncated": false,
+            "members": [
+              {
+                "number": 1,
+                "title": "issue"
+              }
+            ],
+            "stream": "simulation"
+          }
+        ],
+        "unareaedCount": 0
+      },
+      "dependencies": {
+        "blockedCount": 0,
+        "fetchTruncated": false,
+        "fetchedCount": 2,
+        "gateCount": 0,
+        "gates": [],
+        "gatesTruncated": false,
+        "limit": 20,
+        "openIssueCount": 2,
+        "provisionalCount": 0,
+        "readyCount": 2,
+        "seams": {
+          "blockedBy": "available",
+          "subIssueGap": "available"
+        }
+      },
+      "generatedAt": "2026-06-09T00:00:00Z",
+      "hygiene": {
+        "areaLabelsObserved": true,
+        "deferredWithoutContext": {
+          "count": 0,
+          "issues": null,
+          "listTruncated": false
+        },
+        "fetchTruncated": false,
+        "fetchedCount": 2,
+        "labelTruncatedCount": 0,
+        "limit": 20,
+        "missingArea": {
+          "count": 0,
+          "issues": null,
+          "listTruncated": false
+        },
+        "openIssueCount": 2,
+        "stale": {
+          "count": 0,
+          "issues": null,
+          "listTruncated": false
+        },
+        "unmilestonedAged": {
+          "count": 0,
+          "issues": null,
+          "listTruncated": false
+        }
+      },
+      "milestones": {
+        "available": true,
+        "fetchTruncated": false,
+        "fetchedCount": 1,
+        "limit": 20,
+        "listTruncated": false,
+        "milestones": [
+          {
+            "closedIssues": 4,
+            "members": [
+              {
+                "ageDays": 10,
+                "number": 1,
+                "title": "issue",
+                "url": "u"
+              }
+            ],
+            "membershipTruncated": false,
+            "number": 7,
+            "openIssues": 1,
+            "title": "R5",
+            "url": "m7"
+          }
+        ],
+        "openMilestones": 1
+      },
+      "openIssueSet": {
+        "fetchTruncated": false,
+        "numbers": [
+          1,
+          2
+        ]
+      },
+      "openPRs": {
+        "available": true,
+        "fetchTruncated": false,
+        "fetchedCount": 1,
+        "limit": 20,
+        "listTruncated": false,
+        "openPRCount": 1,
+        "pullRequests": [
+          {
+            "branch": "feature/x",
+            "ciStatus": "SUCCESS",
+            "draft": false,
+            "inactiveDays": 2,
+            "number": 10,
+            "stale": false,
+            "title": "pr",
+            "url": "u10"
+          }
+        ],
+        "stalePRCount": 0
+      },
+      "recommendations": {
+        "candidates": [
+          {
+            "ageDays": 10,
+            "blockedBy": [],
+            "blockedByExternal": [],
+            "blockedByState": "available",
+            "blockedByTruncated": false,
+            "blocking": [],
+            "blockingTruncated": false,
+            "bodyRefs": [],
+            "bodyRefsExternal": [],
+            "gatesPrioritized": [],
+            "inactiveDays": 10,
+            "isBug": true,
+            "milestone": "R5",
+            "number": 1,
+            "readiness": "ready",
+            "subIssueGapState": "available",
+            "subIssues": [],
+            "subIssuesCompleted": 0,
+            "subIssuesTotal": 0,
+            "subIssuesTruncated": false,
+            "title": "issue",
+            "url": "u"
+          },
+          {
+            "ageDays": 10,
+            "blockedBy": [],
+            "blockedByExternal": [],
+            "blockedByState": "available",
+            "blockedByTruncated": false,
+            "blocking": [],
+            "blockingTruncated": false,
+            "bodyRefs": [],
+            "bodyRefsExternal": [],
+            "gatesPrioritized": [],
+            "inactiveDays": 10,
+            "isBug": false,
+            "number": 2,
+            "readiness": "ready",
+            "subIssueGapState": "available",
+            "subIssues": [],
+            "subIssuesCompleted": 0,
+            "subIssuesTotal": 0,
+            "subIssuesTruncated": false,
+            "title": "issue",
+            "url": "u"
+          }
+        ],
+        "fetchTruncated": false,
+        "fetchedCount": 2,
+        "limit": 20,
+        "listTruncated": false,
+        "openIssueCount": 2
+      },
+      "repo": "acme/widgets"
+    }
+  }
+}

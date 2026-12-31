@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "validating \"arguments\": validating root: validating /properties/limit: minimum: 0/1 is less than 1.000000"
+      }
+    ],
+    "isError": true
+  }
+}

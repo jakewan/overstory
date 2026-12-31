@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "validating \"arguments\": validating root: validating /properties/limit: type: ten has type \"string\", want \"integer\""
+      }
+    ],
+    "isError": true
+  }
+}

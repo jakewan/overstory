@@ -1,0 +1,17 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "resultType": "complete",
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "overstory",
+        "title": "Overstory",
+        "version": "0.1.0"
+      }
+    },
+    "ttlMs": 0,
+    "cacheScope": "public",
+    "tools": []
+  }
+}
