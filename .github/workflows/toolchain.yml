@@ -51,7 +51,7 @@ jobs:
       # so the mise release pinned here moves only when a maintainer moves it —
       # and it is the binary that computes the report below, which makes it the
       # one pin whose drift the report cannot surface.
-      - uses: jdx/mise-action@v4
+      - uses: jdx/mise-action@v5
         with:
           version: 2026.8.3
           # Report on the pinned versions; do not install them.
@@ -88,6 +88,12 @@ jobs:
         # inheriting the platform default, so the failure semantics the guards
         # below are written against are stated rather than assumed.
         shell: bash
+        # mise-action does not pass its token to later steps by default (its
+        # persist_github_token input), so this step sets one for itself. Without
+        # it, mise's GitHub lookups are anonymous, and a rate limit can drop a
+        # pin from the report, which fails this step as a reporter failure.
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           # Every guard names its own cause: sharing one message would
           # misattribute the reporter's breakage to the pins, which is the
