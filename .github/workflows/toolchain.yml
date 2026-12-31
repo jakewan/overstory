@@ -53,7 +53,7 @@ jobs:
       # one pin whose drift the report cannot surface.
       - uses: jdx/mise-action@v5
         with:
-          version: 2026.8.3
+          version: 2026.12.17
           # Report on the pinned versions; do not install them.
           install: false
           cache: false
@@ -91,14 +91,14 @@ jobs:
         # mise-action does not pass its token to later steps by default (its
         # persist_github_token input), so this step sets one for itself. Without
         # it, mise's GitHub lookups are anonymous, and a rate limit can drop a
-        # pin from the report, which fails this step as a reporter failure.
+        # pin from the report, which fails this step as an incomplete check.
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           # Every guard names its own cause: sharing one message would
           # misattribute the reporter's breakage to the pins, which is the
           # confusion this step exists to avoid.
-          fail() { echo "::error::$1 — the reporter failed, not the pins"; exit 1; }
+          fail() { echo "::error::$1 — this run could not check every pin"; exit 1; }
 
           # Cosmetic: renders the table onto the run page, and deliberately not
           # allowed to decide the step. Under errexit a mise failure here would
@@ -134,11 +134,13 @@ jobs:
           fi
 
           # Coverage. Because nothing is installed (cache: false above), mise
-          # reports one entry per declared pin, so a short payload means it gave
-          # up on a tool — the upstream lookup failed — and the pins it dropped
-          # were never compared against anything.
+          # reports one entry per declared pin, so a short payload means it
+          # dropped a tool that was then never compared against anything. Either
+          # the upstream lookup failed, or the pin is newer than the newest
+          # release mise's minimum_release_age admits (a day by default), which
+          # clears once the release is old enough.
           if [ "$reported" -ne "$count" ]; then
-            fail "mise reported $reported of $count declared pins, so some were never checked"
+            fail "mise reported $reported of $count declared pins, so some were never checked (a failed lookup, or a pin newer than mise's release-age cutoff)"
           fi
           if ! unresolved="$(jq -r 'to_entries[] | select(.value.latest == null) | .key' <<<"$outdated")"; then
             fail "jq could not read the resolved versions"

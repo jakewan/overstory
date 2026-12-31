@@ -89,7 +89,7 @@ jobs:
       # intentional duplication of the pin in mise.toml. Keep the two in lockstep.
       - uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.15.0
+          version: v2.16.0
 
   docs:
     needs: detect-changes
@@ -111,6 +111,6 @@ jobs:
       # platform.
       - uses: jdx/mise-action@v5
         with:
-          version: 2026.8.3
+          version: 2026.12.17
 
       - run: just docs-build
