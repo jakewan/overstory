@@ -1,0 +1,57 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "overstory",
+        "title": "Overstory",
+        "version": "0.1.0"
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"author\":\"alice\",\"counts\":{\"commitsAuthored\":{\"count\":12,\"fidelity\":\"default-branch commits whose author is identity-linked to this user; misses squash-merged and email-unlinked commits\"},\"issuesEngaged\":{\"count\":4,\"fidelity\":\"comment engagement on issues active in the window\"},\"issuesOpened\":{\"count\":3,\"fidelity\":\"search-index count; approximate and lags for recent windows\"},\"pullRequestsEngaged\":{\"count\":9,\"fidelity\":\"comment engagement on PRs active in the window; may miss inline review-thread comments\"},\"pullRequestsOpened\":{\"count\":5,\"fidelity\":\"search-index count; approximate and lags for recent windows\"},\"reviewsSubmitted\":{\"count\":7,\"fidelity\":\"peer reviews on others' PRs active in the window (excludes the author's own PRs); approximate versus exact review dates\"}},\"generatedAt\":\"2026-06-09T00:00:00Z\",\"rateLimit\":{\"remaining\":4500,\"resetAt\":\"2026-06-09T01:00:00Z\"},\"repo\":\"acme/widgets\",\"since\":\"2026-05-01T00:00:00Z\",\"until\":\"2026-06-01T00:00:00Z\"}"
+      }
+    ],
+    "structuredContent": {
+      "author": "alice",
+      "counts": {
+        "commitsAuthored": {
+          "count": 12,
+          "fidelity": "default-branch commits whose author is identity-linked to this user; misses squash-merged and email-unlinked commits"
+        },
+        "issuesEngaged": {
+          "count": 4,
+          "fidelity": "comment engagement on issues active in the window"
+        },
+        "issuesOpened": {
+          "count": 3,
+          "fidelity": "search-index count; approximate and lags for recent windows"
+        },
+        "pullRequestsEngaged": {
+          "count": 9,
+          "fidelity": "comment engagement on PRs active in the window; may miss inline review-thread comments"
+        },
+        "pullRequestsOpened": {
+          "count": 5,
+          "fidelity": "search-index count; approximate and lags for recent windows"
+        },
+        "reviewsSubmitted": {
+          "count": 7,
+          "fidelity": "peer reviews on others' PRs active in the window (excludes the author's own PRs); approximate versus exact review dates"
+        }
+      },
+      "generatedAt": "2026-06-09T00:00:00Z",
+      "rateLimit": {
+        "remaining": 4500,
+        "resetAt": "2026-06-09T01:00:00Z"
+      },
+      "repo": "acme/widgets",
+      "since": "2026-05-01T00:00:00Z",
+      "until": "2026-06-01T00:00:00Z"
+    },
+    "resultType": "complete"
+  }
+}

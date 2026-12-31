@@ -5,7 +5,7 @@
     "content": [
       {
         "type": "text",
-        "text": "{\"available\":true,\"fetchTruncated\":false,\"fetchedCount\":1,\"generatedAt\":\"2026-06-09T00:00:00Z\",\"limit\":20,\"listTruncated\":false,\"milestones\":[{\"description\":\"**Foundation** (critical-path): #10 #11\\n\\n**Picker UX**:\\n\\n- [x] #20\\n- [ ] #21\\n- [x] ~~#22~~\\n\",\"listTruncated\":false,\"number\":7,\"title\":\"M12\",\"tracks\":[{\"externalMembers\":[],\"label\":\"Foundation\",\"listTruncated\":false,\"members\":[{\"number\":10},{\"number\":11}],\"status\":\"critical-path\"},{\"externalMembers\":[],\"label\":\"Picker UX\",\"listTruncated\":false,\"members\":[{\"number\":20,\"statusToken\":\"x\"},{\"number\":21},{\"number\":22,\"statusToken\":\"~~\"}]}],\"unassignedRefs\":0,\"url\":\"u7\"}],\"openMilestones\":1,\"repo\":\"acme/widgets\"}"
+        "text": "{\"available\":true,\"fetchTruncated\":false,\"fetchedCount\":1,\"generatedAt\":\"2026-06-09T00:00:00Z\",\"limit\":20,\"listTruncated\":false,\"milestones\":[{\"description\":\"**Foundation** (critical-path): #10 #11\\n\\n**Picker UX**:\\n\\n- [x] #20\\n- [ ] #21\\n- [x] ~~#22~~\\n\",\"listTruncated\":false,\"number\":7,\"title\":\"M12 \\u003cbeta\\u003e \\u0026 \\\"é\\\"\",\"tracks\":[{\"externalMembers\":[],\"label\":\"Foundation\",\"listTruncated\":false,\"members\":[{\"number\":10},{\"number\":11}],\"status\":\"critical-path\"},{\"externalMembers\":[],\"label\":\"Picker UX\",\"listTruncated\":false,\"members\":[{\"number\":20,\"statusToken\":\"x\"},{\"number\":21},{\"number\":22,\"statusToken\":\"~~\"}]}],\"unassignedRefs\":0,\"url\":\"u7\"}],\"openMilestones\":1,\"repo\":\"acme/widgets\"}"
       }
     ],
     "structuredContent": {
@@ -20,7 +20,7 @@
           "description": "**Foundation** (critical-path): #10 #11\n\n**Picker UX**:\n\n- [x] #20\n- [ ] #21\n- [x] ~~#22~~\n",
           "listTruncated": false,
           "number": 7,
-          "title": "M12",
+          "title": "M12 \u003cbeta\u003e \u0026 \"é\"",
           "tracks": [
             {
               "externalMembers": [],

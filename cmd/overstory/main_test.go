@@ -30,16 +30,19 @@ func TestMain(m *testing.M) {
 }
 
 // TestProgramWritesOnlyProtocolToStdout runs the program as a client does, over
-// its real stdin and stdout. The replies' content is pinned in internal/server;
-// what only a separate process can show is that nothing else reaches stdout,
-// where one stray print breaks every client, and that it exits cleanly.
+// its real stdin and stdout: every line it writes must be a reply, since one stray
+// print breaks every client, and it must exit cleanly. The tool call fails for
+// want of the gh CLI, so it reaches the real credential lookup and stops before
+// any network access. internal/server's wire tests pin the replies' content and
+// watch for prints from the tools' successful paths.
 func TestProgramWritesOnlyProtocolToStdout(t *testing.T) {
 	// The deadline kills the program, which ends any read still waiting on it.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, os.Args[0])
-	// A bare environment keeps the developer's own manifests and credentials out.
+	// A bare environment keeps the developer's own manifests and credentials out,
+	// and with no PATH the program cannot find gh.
 	home := t.TempDir()
 	cmd.Env = []string{serveEnv + "=1", "HOME=" + home, "XDG_CONFIG_HOME=" + home}
 	cmd.Stderr = os.Stderr
@@ -59,6 +62,7 @@ func TestProgramWritesOnlyProtocolToStdout(t *testing.T) {
 	for id, request := range []string{
 		`{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}`,
 		`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"backlog_review","arguments":{"owner":"acme","repo":"widgets"}}}`,
 	} {
 		if _, err = io.WriteString(stdin, request+"\n"); err != nil {
 			t.Fatalf("send request %d: %v", id, err)
@@ -76,7 +80,7 @@ func TestProgramWritesOnlyProtocolToStdout(t *testing.T) {
 			t.Fatalf("stdout line is not a protocol message: %v\n%s", err, line)
 		}
 		if reply.JSONRPC != "2.0" || reply.ID == nil || *reply.ID != id || reply.Result == nil {
-			t.Fatalf("stdout line is not a successful reply to request %d: %s", id, line)
+			t.Fatalf("stdout line is not a result for request %d: %s", id, line)
 		}
 	}
 

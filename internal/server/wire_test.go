@@ -24,25 +24,32 @@ import (
 var updateWire = flag.Bool("update", false, "rewrite the saved wire replies under testdata/wire")
 
 const (
-	// wireTimeout bounds every wait on the server, so a reply that never comes
-	// fails its own case instead of hanging the run.
+	// wireTimeout bounds each wait for a reply, and for the server to stop, so one
+	// that never comes fails its own case instead of hanging the run.
 	wireTimeout = 10 * time.Second
 
 	wireInitialize  = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}`
 	wireInitialized = `{"jsonrpc":"2.0","method":"notifications/initialized"}`
+
+	// wireLatestMeta is what each request carries from protocol version 2026-07-28
+	// on, which has no handshake. The server answers such a request in a different
+	// shape, so a reply saved from an older session does not stand for it.
+	wireLatestMeta = `"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"test","version":"0"},"io.modelcontextprotocol/clientCapabilities":{}}`
 )
 
 // wireSession is a client that speaks raw JSON lines to a running server. The
-// SDK's own client decodes each reply into Go values, which hides what was
-// actually sent: a field it does not know, a changed error code, a number's
-// spelling.
+// SDK's own client decodes each reply into Go values, dropping any field it does
+// not know, and a test written on it sees only what it asserts.
 type wireSession struct {
 	t       *testing.T
 	in      *io.PipeWriter
 	replies chan []byte
-	// runErr is how the server's run ended. It is set before replies closes, so
-	// read it only once replies has.
+	// done closes once the server's run has ended and runErr says how. The output
+	// closes earlier, so replies ending does not make runErr safe to read.
+	done   chan struct{}
 	runErr error
+	// stdout stands in for the process's own while the server runs.
+	stdout *os.File
 }
 
 // startWire serves srv over pipes. mcp.IOTransport and the production
@@ -53,9 +60,26 @@ func startWire(t *testing.T, srv *mcp.Server) *wireSession {
 	t.Helper()
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
-	s := &wireSession{t: t, in: inW, replies: make(chan []byte)}
+	s := &wireSession{t: t, in: inW, replies: make(chan []byte), done: make(chan struct{})}
+
+	// In production stdout is the protocol stream, so a print from a handler
+	// corrupts it. Here the stream is a pipe, and the print would go unseen.
+	stdout, err := os.CreateTemp(t.TempDir(), "stdout")
+	if err != nil {
+		t.Fatalf("create stand-in stdout: %v", err)
+	}
+	s.stdout = stdout
+	original := os.Stdout
+	os.Stdout = stdout
+	t.Cleanup(func() {
+		os.Stdout = original
+		if err := stdout.Close(); err != nil {
+			t.Errorf("close stand-in stdout: %v", err)
+		}
+	})
 
 	go func() {
+		defer close(s.done)
 		s.runErr = srv.Run(context.Background(), &mcp.IOTransport{Reader: inR, Writer: outW})
 		if err := outW.Close(); err != nil {
 			t.Errorf("close server output: %v", err)
@@ -92,7 +116,7 @@ func (s *wireSession) ask(request string) []byte {
 	select {
 	case line, ok := <-s.replies:
 		if !ok {
-			s.t.Fatalf("server ended the session without answering %s: %v", request, s.runErr)
+			s.t.Fatalf("server ended the session without answering %s: %v", request, s.wait())
 		}
 		return line
 	case <-time.After(wireTimeout):
@@ -108,8 +132,22 @@ func (s *wireSession) handshake() {
 	s.send(wireInitialized)
 }
 
+// wait returns how the server's run ended, once it has.
+func (s *wireSession) wait() error {
+	s.t.Helper()
+	select {
+	case <-s.done:
+		return s.runErr
+	case <-time.After(wireTimeout):
+		s.t.Fatalf("server still running %s after its session ended", wireTimeout)
+	}
+	return nil
+}
+
 // finish disconnects and fails on anything the server wrote beyond the replies
-// already read, since a client would have received that too.
+// already read, to its session or to stdout, since a client would have received
+// that too. It leaves how the run ended to cmd/overstory, which decides which
+// endings are failures.
 func (s *wireSession) finish() {
 	s.t.Helper()
 	if err := s.in.Close(); err != nil {
@@ -120,6 +158,10 @@ func (s *wireSession) finish() {
 		select {
 		case line, ok := <-s.replies:
 			if !ok {
+				if err := s.wait(); err != nil {
+					s.t.Logf("server run ended: %v", err)
+				}
+				s.assertStdoutUnused()
 				return
 			}
 			s.t.Errorf("server sent an unexpected extra message: %s", line)
@@ -127,6 +169,31 @@ func (s *wireSession) finish() {
 			s.t.Fatalf("server still running %s after its input closed", wireTimeout)
 		}
 	}
+}
+
+// assertStdoutUnused fails if anything was printed while the server ran.
+func (s *wireSession) assertStdoutUnused() {
+	s.t.Helper()
+	printed, err := os.ReadFile(s.stdout.Name())
+	if err != nil {
+		s.t.Fatalf("read stand-in stdout: %v", err)
+	}
+	if len(printed) != 0 {
+		s.t.Errorf("server printed to stdout, which corrupts the protocol stream: %s", printed)
+	}
+}
+
+// wireExchange runs one session against srv and returns its reply to request,
+// which is the session's first message unless handshake is set.
+func wireExchange(t *testing.T, srv *mcp.Server, handshake bool, request string) []byte {
+	t.Helper()
+	s := startWire(t, srv)
+	if handshake {
+		s.handshake()
+	}
+	reply := s.ask(request)
+	s.finish()
+	return reply
 }
 
 // wireCall renders a tools/call request around arguments given as raw JSON, so a
@@ -149,14 +216,15 @@ func wireServer(t *testing.T, fetcher github.Fetcher, manifest string) *mcp.Serv
 const (
 	wireBareManifest = "acme/widgets: {}\n"
 	wireRepoArgs     = `{"owner":"acme","repo":"widgets"}`
+	wireListRequest  = `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`
 	wireWindowArgs   = `"author":"alice","since":"2026-05-01T00:00:00Z","until":"2026-06-01T00:00:00Z"`
 )
 
-// TestWireReplies pins the exact JSON a client receives, whole, for the session
-// handshake, the tool list, each tool, and the requests a client gets wrong. A
-// dependency upgrade can change any of it with every other test still passing,
-// so a difference here is a change to the published output: review it as one,
-// then rewrite the saved replies with the command the failure prints.
+// TestWireReplies pins the JSON a client receives, each reply whole, for the
+// start of a session, the tool list, each tool, and the requests a client gets
+// wrong. A dependency upgrade can change these replies with every other test
+// still passing, so a difference here is a change to the published output: review
+// it as one, then rewrite the saved replies with the command the failure prints.
 func TestWireReplies(t *testing.T) {
 	at := time.Date(2026, 5, 15, 12, 0, 0, 0, time.UTC)
 	reset := fixedClock.Add(time.Hour)
@@ -167,7 +235,7 @@ func TestWireReplies(t *testing.T) {
 	}, 4900, reset)
 	tracks := github.MilestoneListResult{
 		Milestones: []github.Milestone{{
-			Number: 7, Title: "M12", URL: "u7", OpenIssues: 5, ClosedIssues: 1,
+			Number: 7, Title: `M12 <beta> & "é"`, URL: "u7", OpenIssues: 5, ClosedIssues: 1,
 			Description: "**Foundation** (critical-path): #10 #11\n\n**Picker UX**:\n\n- [x] #20\n- [ ] #21\n- [x] ~~#22~~\n",
 		}},
 		TotalOpen: 1,
@@ -181,8 +249,12 @@ func TestWireReplies(t *testing.T) {
 		request  string
 		// noHandshake sends the request as the session's first message.
 		noHandshake bool
-		// facts marks a successful tool call, whose result carries its facts twice.
-		facts bool
+		// tool names the tool a successful call exercises. Its result carries the
+		// facts twice, which must agree.
+		tool string
+		// elideTools saves the reply without its tool list, after checking that the
+		// list is the one tools-list already saves.
+		elideTools bool
 	}{
 		{name: "initialize", noHandshake: true, request: wireInitialize},
 		{
@@ -191,23 +263,40 @@ func TestWireReplies(t *testing.T) {
 		},
 		{
 			name: "discover", noHandshake: true,
-			request: `{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"test","version":"0"},"io.modelcontextprotocol/clientCapabilities":{}}}}`,
+			request: `{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{` + wireLatestMeta + `}}`,
 		},
 		{name: "before-initialize", noHandshake: true, request: `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`},
-		{name: "tools-list", request: `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`},
+		{name: "tools-list", request: wireListRequest},
 
-		{name: "backlog-review", facts: true, fetcher: backlogProjectionFetcher(), manifest: backlogProjectionManifest, request: wireCall("backlog_review", wireRepoArgs)},
-		{name: "project-summary", facts: true, fetcher: summaryProjectionFetcher(), manifest: summaryProjectionManifest, request: wireCall("project_summary", wireRepoArgs)},
-		{name: "milestone-tracks", facts: true, fetcher: fakeFetcher{milestones: tracks}, request: wireCall("milestone_tracks", wireRepoArgs)},
-		{name: "authored-activity", facts: true, fetcher: authoredFetcher(counts, nil), request: wireCall("authored_activity", `{"owner":"acme","repo":"widgets",`+wireWindowArgs+`}`)},
 		{
-			name: "authored-activity-batch", facts: true,
+			name: "latest-tools-list", noHandshake: true, elideTools: true,
+			request: `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{` + wireLatestMeta + `}}`,
+		},
+		{
+			name: "latest-tool-call", noHandshake: true, tool: "authored_activity", fetcher: authoredFetcher(counts, nil),
+			request: `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"authored_activity","arguments":{"owner":"acme","repo":"widgets",` + wireWindowArgs + `},` + wireLatestMeta + `}}`,
+		},
+		{
+			name: "latest-error-absent-arguments", noHandshake: true,
+			request: `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"project_summary",` + wireLatestMeta + `}}`,
+		},
+		{
+			name: "latest-error-unknown-version", noHandshake: true,
+			request: `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{` + strings.Replace(wireLatestMeta, "2026-07-28", "2099-01-01", 1) + `}}`,
+		},
+
+		{name: "backlog-review", tool: "backlog_review", fetcher: backlogProjectionFetcher(), manifest: backlogProjectionManifest, request: wireCall("backlog_review", wireRepoArgs)},
+		{name: "project-summary", tool: "project_summary", fetcher: summaryProjectionFetcher(), manifest: summaryProjectionManifest, request: wireCall("project_summary", wireRepoArgs)},
+		{name: "milestone-tracks", tool: "milestone_tracks", fetcher: fakeFetcher{milestones: tracks}, request: wireCall("milestone_tracks", wireRepoArgs)},
+		{name: "authored-activity", tool: "authored_activity", fetcher: authoredFetcher(counts, nil), request: wireCall("authored_activity", `{"owner":"acme","repo":"widgets",`+wireWindowArgs+`}`)},
+		{
+			name: "authored-activity-batch", tool: "authored_activity_batch",
 			fetcher: authoredBatchFetcher(map[string]authoredCanned{"acme/widgets": {result: counts}, "ghost/missing": {err: github.ErrRepoNotFound}}),
 			request: wireCall("authored_activity_batch", `{"repos":["acme/widgets","ghost/missing"],`+wireWindowArgs+`}`),
 		},
-		{name: "maintenance-activity", facts: true, fetcher: fakeFetcher{eventsResult: events}, request: wireCall("maintenance_activity", `{"owner":"acme","repo":"widgets",`+wireWindowArgs+`}`)},
+		{name: "maintenance-activity", tool: "maintenance_activity", fetcher: fakeFetcher{eventsResult: events}, request: wireCall("maintenance_activity", `{"owner":"acme","repo":"widgets",`+wireWindowArgs+`}`)},
 		{
-			name: "maintenance-activity-batch", facts: true,
+			name: "maintenance-activity-batch", tool: "maintenance_activity_batch",
 			fetcher: fakeFetcher{eventsByRepo: map[string]eventsCanned{"acme/widgets": {result: events}, "ghost/missing": {err: github.ErrRepoNotFound}}},
 			request: wireCall("maintenance_activity_batch", `{"repos":["acme/widgets","ghost/missing"],`+wireWindowArgs+`}`),
 		},
@@ -223,22 +312,23 @@ func TestWireReplies(t *testing.T) {
 	}
 
 	saved := make(map[string]bool, len(tests))
+	called := make(map[string]bool, len(tests))
 	for _, tt := range tests {
 		saved[tt.name+".json"] = true
+		called[tt.tool] = true
 		t.Run(tt.name, func(t *testing.T) {
 			manifest := tt.manifest
 			if manifest == "" {
 				manifest = wireBareManifest
 			}
-			s := startWire(t, wireServer(t, tt.fetcher, manifest))
-			if !tt.noHandshake {
-				s.handshake()
-			}
-			reply := s.ask(tt.request)
-			s.finish()
+			reply := wireExchange(t, wireServer(t, tt.fetcher, manifest), !tt.noHandshake, tt.request)
 
-			if tt.facts {
+			if tt.tool != "" {
 				assertFactsAgree(t, reply)
+			}
+			if tt.elideTools {
+				list := wireExchange(t, wireServer(t, fakeFetcher{}, wireBareManifest), true, wireListRequest)
+				reply = elideTools(t, reply, listedTools(t, list))
 			}
 			assertSavedReply(t, tt.name, reply)
 		})
@@ -251,20 +341,56 @@ func TestWireReplies(t *testing.T) {
 	}
 	for _, f := range files {
 		if !saved[f.Name()] {
-			t.Errorf("%s matches no case; delete it", filepath.Join(wireDir, f.Name()))
+			t.Errorf("%s matches no case; delete it", fromRepoRoot(filepath.Join(wireDir, f.Name())))
+		}
+	}
+
+	var tools []struct {
+		Name string `json:"name"`
+	}
+	list := wireExchange(t, wireServer(t, fakeFetcher{}, wireBareManifest), true, wireListRequest)
+	if err := json.Unmarshal(listedTools(t, list), &tools); err != nil {
+		t.Fatalf("decode tool list: %v", err)
+	}
+	for _, tool := range tools {
+		if !called[tool.Name] {
+			t.Errorf("no case saves a successful %s call; add one", tool.Name)
 		}
 	}
 }
 
+// listedTools returns the tool list exactly as a tools/list reply spells it.
+func listedTools(t *testing.T, reply []byte) []byte {
+	t.Helper()
+	var message struct {
+		Result struct {
+			Tools json.RawMessage `json:"tools"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(reply, &message); err != nil {
+		t.Fatalf("decode tools/list reply: %v", err)
+	}
+	if len(message.Result.Tools) == 0 {
+		t.Fatalf("reply lists no tools: %s", reply)
+	}
+	return message.Result.Tools
+}
+
+// elideTools empties the tool list in reply, failing unless it is tools.
+func elideTools(t *testing.T, reply, tools []byte) []byte {
+	t.Helper()
+	if got := listedTools(t, reply); !bytes.Equal(got, tools) {
+		t.Fatalf("tool list differs from the one tools-list saves: %s", firstDifference(string(tools), string(got)))
+	}
+	return bytes.Replace(reply, tools, []byte("[]"), 1)
+}
+
 // TestWireIntegralLimitSpelling pins that a whole number written with a decimal
-// point means the same as without one: JSON does not distinguish them, and some
-// clients write every number that way.
+// point means the same as without one, since JSON does not distinguish them.
 func TestWireIntegralLimitSpelling(t *testing.T) {
 	reply := func(limit string) string {
-		s := startWire(t, wireServer(t, backlogProjectionFetcher(), backlogProjectionManifest))
-		s.handshake()
-		got := s.ask(wireCall("backlog_review", `{"owner":"acme","repo":"widgets","limit":`+limit+`}`))
-		s.finish()
+		srv := wireServer(t, backlogProjectionFetcher(), backlogProjectionManifest)
+		got := wireExchange(t, srv, true, wireCall("backlog_review", `{"owner":"acme","repo":"widgets","limit":`+limit+`}`))
 		assertFactsAgree(t, got)
 		return string(got)
 	}
@@ -274,8 +400,8 @@ func TestWireIntegralLimitSpelling(t *testing.T) {
 }
 
 // assertFactsAgree fails unless the reply is a successful tool result whose text
-// block and structured content hold the same facts. Clients read one or the
-// other, so a disagreement gives two clients different answers.
+// block and structured content hold the same facts. A client may read either, so
+// a disagreement can give two clients different answers.
 func assertFactsAgree(t *testing.T, reply []byte) {
 	t.Helper()
 	var message struct {
@@ -305,6 +431,10 @@ func assertFactsAgree(t *testing.T, reply []byte) {
 
 var wireDir = filepath.Join("testdata", "wire")
 
+// fromRepoRoot spells a path in this package the way a reader at the repository
+// root needs it, as the rewrite command does.
+func fromRepoRoot(path string) string { return filepath.Join("internal", "server", path) }
+
 // assertSavedReply compares a reply with its saved copy, or rewrites the copy
 // under -update. The copy is indented so a change reads as a line diff;
 // json.Indent alters only whitespace, so key order, number spelling and escaping
@@ -331,14 +461,14 @@ func assertSavedReply(t *testing.T, name string, reply []byte) {
 	const rewrite = "go test ./internal/server -run TestWire -update"
 	want, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("no saved reply at %s; create it with: %s", path, rewrite)
+		t.Fatalf("no saved reply at %s; create it with: %s", fromRepoRoot(path), rewrite)
 	}
 	if err != nil {
 		t.Fatalf("read saved reply: %v", err)
 	}
 	if got.String() != string(want) {
 		t.Errorf("what a client receives has changed from %s\n%s\nIf the change is intended, run this and review the diff: %s",
-			path, firstDifference(string(want), got.String()), rewrite)
+			fromRepoRoot(path), firstDifference(string(want), got.String()), rewrite)
 	}
 }
 

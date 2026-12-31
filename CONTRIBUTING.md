@@ -60,7 +60,7 @@ The project uses BDD-style/outside-in TDD:
 
 - Write failing tests before production code.
 - Drive the MCP tool surface from acceptance tests that exercise the server over an in-memory client/server session, then build inward.
-- The exact JSON a client receives is saved under `internal/server/testdata/wire`, and a test fails when it changes. If you meant to change it, a tool description included, run `go test ./internal/server -run TestWire -update` and commit the result; the diff shows reviewers what clients will see. If you did not, find out why it changed first.
+- Replies as a client receives them, one or more for every tool, are saved under `internal/server/testdata/wire`, and a test fails when one changes. If you meant to change it, a tool description included, run `go test ./internal/server -run TestWire -update` and commit the result; the diff shows reviewers what clients will see. If you did not, find out why it changed first.
 - Tests use the standard `testing` package — no external test frameworks.
 - Use table-driven tests for multiple scenarios; isolate filesystem state with `t.TempDir()`.
 
