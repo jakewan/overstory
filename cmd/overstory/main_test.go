@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -59,12 +60,15 @@ func TestProgramWritesOnlyProtocolToStdout(t *testing.T) {
 	}
 
 	out := bufio.NewReader(stdout)
-	for id, request := range []string{
-		`{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}`,
-		`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`,
-		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"backlog_review","arguments":{"owner":"acme","repo":"widgets"}}}`,
+	for id, exchange := range []struct {
+		// want is text the reply must contain.
+		send, want string
+	}{
+		{`{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}`, `"serverInfo"`},
+		{`{"jsonrpc":"2.0","method":"notifications/initialized"}` + "\n" + `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`, `"tools"`},
+		{`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"backlog_review","arguments":{"owner":"acme","repo":"widgets"}}}`, "gh CLI not found"},
 	} {
-		if _, err = io.WriteString(stdin, request+"\n"); err != nil {
+		if _, err = io.WriteString(stdin, exchange.send+"\n"); err != nil {
 			t.Fatalf("send request %d: %v", id, err)
 		}
 		line, readErr := out.ReadBytes('\n')
@@ -81,6 +85,9 @@ func TestProgramWritesOnlyProtocolToStdout(t *testing.T) {
 		}
 		if reply.JSONRPC != "2.0" || reply.ID == nil || *reply.ID != id || reply.Result == nil {
 			t.Fatalf("stdout line is not a result for request %d: %s", id, line)
+		}
+		if !bytes.Contains(line, []byte(exchange.want)) {
+			t.Errorf("reply %d does not contain %q: %s", id, exchange.want, line)
 		}
 	}
 

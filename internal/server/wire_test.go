@@ -3,7 +3,6 @@ package server
 import (
 	"bufio"
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -72,6 +71,16 @@ func startWire(t *testing.T, srv *mcp.Server) *wireSession {
 	original := os.Stdout
 	os.Stdout = stdout
 	t.Cleanup(func() {
+		// A case that failed partway has left the server running. Stop it before
+		// giving stdout back, so a late print cannot race the swap.
+		if err := errors.Join(inW.Close(), outR.Close()); err != nil {
+			t.Errorf("close session pipes: %v", err)
+		}
+		select {
+		case <-s.done:
+		case <-time.After(wireTimeout):
+			t.Errorf("server still running %s after its test ended", wireTimeout)
+		}
 		os.Stdout = original
 		if err := stdout.Close(); err != nil {
 			t.Errorf("close stand-in stdout: %v", err)
@@ -80,7 +89,7 @@ func startWire(t *testing.T, srv *mcp.Server) *wireSession {
 
 	go func() {
 		defer close(s.done)
-		s.runErr = srv.Run(context.Background(), &mcp.IOTransport{Reader: inR, Writer: outW})
+		s.runErr = srv.Run(t.Context(), &mcp.IOTransport{Reader: inR, Writer: outW})
 		if err := outW.Close(); err != nil {
 			t.Errorf("close server output: %v", err)
 		}
@@ -90,10 +99,12 @@ func startWire(t *testing.T, srv *mcp.Server) *wireSession {
 		r := bufio.NewReader(outR)
 		for {
 			line, err := r.ReadBytes('\n')
+			if len(line) > 0 {
+				s.replies <- line
+			}
 			if err != nil {
 				return
 			}
-			s.replies <- line
 		}
 	}()
 	return s
@@ -125,7 +136,8 @@ func (s *wireSession) ask(request string) []byte {
 	return nil
 }
 
-// handshake completes the initialize exchange every tool call depends on.
+// handshake completes the initialize exchange that sessions before protocol
+// version 2026-07-28 open with.
 func (s *wireSession) handshake() {
 	s.t.Helper()
 	s.ask(wireInitialize)
